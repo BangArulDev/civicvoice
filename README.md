@@ -132,7 +132,7 @@ cd ~/civicvoice
 # Salin berkas konfigurasi template ke root, backend, dan frontend
 cp .env.example .env
 cp .env.example backend/.env
-cp frontend/.env.local.example frontend/.env.local
+echo "NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1" > frontend/.env.local
 ```
 
 Buat tiga nilai rahasia acak, lalu salin hasilnya untuk dipakai di bawah:
