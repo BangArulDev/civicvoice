@@ -20,9 +20,9 @@ CivicVoice memungkinkan warga menyampaikan aduan dengan koordinat spasial presis
 
 ---
 
-## Panduan Setup Lengkap dari Nol (Ubuntu / WSL 2)
+## Panduan Setup Lengkap dari Nol (Ubuntu / WSL 2 / Ubuntu Server)
 
-Seluruh langkah di bawah ini dijalankan di terminal **Ubuntu (WSL 2)**.
+Seluruh langkah di bawah ini dijalankan di terminal **Ubuntu** (WSL 2 di Windows 11, atau Ubuntu Server di mesin virtual). Jalankan berurutan dari langkah 1.
 
 ### 1. Perbarui Sistem & Pasang Alat Dasar
 
@@ -55,13 +55,26 @@ node -v
 npm -v
 ```
 
-### 3. Pasang PostgreSQL & Ekstensi Spasial PostGIS
+### 3. Unduh Kode Sumber (Clone Repositori)
+
+Unduh repositori ke direktori `~/civicvoice`. Langkah ini wajib dilakukan sebelum langkah-langkah berikutnya karena folder proyek belum ada sebelum di-clone:
+
+```bash
+cd ~
+git clone https://github.com/BangArulDev/civicvoice.git civicvoice
+cd ~/civicvoice
+ls
+```
+
+Hasil `ls` harus menampilkan folder `backend`, `frontend`, `docs`, dan berkas `README.md`. Jika repositori bersifat privat, login dulu ke GitHub (misalnya dengan GitHub CLI: `gh auth login`) sebelum menjalankan `git clone`.
+
+### 4. Pasang PostgreSQL & Ekstensi Spasial PostGIS
 
 Pasang server basis data PostgreSQL dan paket PostGIS:
 
 ```bash
 sudo apt update
-sudo apt install -y postgresql postgresql-contrib postgis postgresql-*-postgis-*
+sudo apt install -y postgresql postgresql-contrib postgis
 
 # Jalankan service PostgreSQL
 sudo service postgresql start
@@ -70,7 +83,12 @@ sudo service postgresql start
 sudo service postgresql status
 ```
 
-### 4. Konfigurasi Pengguna, Basis Data, dan PostGIS
+Catatan:
+- Di **WSL**, PostgreSQL tidak menyala otomatis, jalankan `sudo service postgresql start` setiap kali membuka terminal Ubuntu baru.
+- Di **Ubuntu Server** (mesin virtual), PostgreSQL menyala otomatis setelah pemasangan.
+- Jika muncul error `403 Forbidden` saat `apt install`, lihat bagian Pemecahan Masalah nomor 4.
+
+### 5. Konfigurasi Pengguna, Basis Data, dan PostGIS
 
 Masuk ke terminal PostgreSQL (`psql`) sebagai user default `postgres`:
 
@@ -104,9 +122,9 @@ SELECT PostGIS_Version();
 \q
 ```
 
-### 5. Konfigurasi Variabel Lingkungan (.env)
+### 6. Konfigurasi Variabel Lingkungan (.env)
 
-Masuk ke direktori repositori CivicVoice:
+Masuk ke direktori repositori CivicVoice (hasil clone di langkah 3):
 
 ```bash
 cd ~/civicvoice
@@ -117,14 +135,22 @@ cp .env.example backend/.env
 cp frontend/.env.local.example frontend/.env.local
 ```
 
-Buka berkas `.env` dan `backend/.env` (misalnya menggunakan `nano .env` dan `nano backend/.env`), lalu sesuaikan nilai `DATABASE_URL` dengan kata sandi yang Anda tentukan pada langkah 4:
+Buat tiga nilai rahasia acak, lalu salin hasilnya untuk dipakai di bawah:
+
+```bash
+openssl rand -hex 32   # untuk JWT_ACCESS_SECRET
+openssl rand -hex 32   # untuk JWT_REFRESH_SECRET
+openssl rand -hex 32   # untuk ENCRYPTION_KEY (harus 64 karakter hex)
+```
+
+Buka berkas `.env` dan `backend/.env` (misalnya menggunakan `nano .env` dan `nano backend/.env`), lalu sesuaikan isinya. Gunakan kata sandi yang Anda tentukan pada langkah 5 untuk `DATABASE_URL`, dan tempel nilai acak yang baru dibuat. Jangan memakai contoh kunci di bawah ini apa adanya:
 
 ```env
 PORT=3000
 DATABASE_URL=postgresql://civicvoice:password_rahasia_anda@localhost:5432/civicvoice
-JWT_ACCESS_SECRET=kunci_rahasia_jwt_access_token_civicvoice_32_karakter_rahasia_123
-JWT_REFRESH_SECRET=kunci_rahasia_jwt_refresh_token_civicvoice_32_karakter_rahasia_456
-ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+JWT_ACCESS_SECRET=<hasil openssl rand -hex 32>
+JWT_REFRESH_SECRET=<hasil openssl rand -hex 32 yang berbeda>
+ENCRYPTION_KEY=<hasil openssl rand -hex 32, tepat 64 karakter hex>
 SEED_USER_PASSWORD=Password123!
 CORS_ORIGIN=http://localhost:3001
 UPLOAD_DIR=./uploads
@@ -135,7 +161,9 @@ Pastikan juga `frontend/.env.local` memuat URL API backend:
 NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
 ```
 
-### 6. Pasang Dependensi Backend & Frontend
+Berkas `.env` berisi rahasia dan tidak boleh di-commit ke Git (sudah terdaftar di `.gitignore`).
+
+### 7. Pasang Dependensi Backend & Frontend
 
 Pasang dependensi Node.js pada kedua sub-folder proyek:
 
@@ -149,7 +177,7 @@ cd ~/civicvoice/frontend
 npm install
 ```
 
-### 7. Jalankan Migrasi Basis Data & Seeding Lengkap
+### 8. Jalankan Migrasi Basis Data & Seeding Lengkap
 
 Jalankan skrip migrasi skema spasial dan seeder data awal secara berurutan:
 
@@ -173,7 +201,7 @@ npm run seed:demo
 > Batas wilayah administratif Kabupaten Grobogan bersumber dari **OpenStreetMap** di bawah lisensi **Open Database License (ODbL)**.
 > Wajib mencantumkan atribusi resmi: **"© OpenStreetMap contributors"** ([osm.org/copyright](https://www.openstreetmap.org/copyright)).
 
-### 8. Menjalankan Aplikasi (Backend & Frontend)
+### 9. Menjalankan Aplikasi (Backend & Frontend)
 
 Buka **dua jendela/tab terminal Ubuntu** yang berbeda:
 
@@ -190,6 +218,26 @@ Buka **dua jendela/tab terminal Ubuntu** yang berbeda:
   npm run dev
   ```
   Aplikasi frontend dapat diakses melalui browser pada `http://localhost:3001`.
+
+Cek cepat bahwa backend sehat (dari terminal ketiga):
+
+```bash
+curl http://localhost:3000/api/v1/health
+```
+
+Hasilnya harus berisi `"status":"ok"` dan versi PostGIS.
+
+### Catatan Khusus: Ubuntu Server di Mesin Virtual (tanpa browser)
+
+Di Ubuntu Server tidak ada browser, sedangkan `localhost` pada VM bukan `localhost` milik laptop Anda. Agar aplikasi bisa dibuka dari browser di laptop (host):
+
+1. Cari alamat IP VM: `hostname -I` (misalnya `192.168.1.50`). Adaptor jaringan VM sebaiknya NAT atau Bridged.
+2. Ubah `CORS_ORIGIN` di `backend/.env` menjadi `http://<IP-VM>:3001`, dan `NEXT_PUBLIC_API_URL` di `frontend/.env.local` menjadi `http://<IP-VM>:3000/api/v1`.
+3. Jalankan frontend agar bisa diakses dari luar VM: `npm run dev -- -H 0.0.0.0`.
+4. Jika firewall aktif: `sudo ufw allow 3000/tcp && sudo ufw allow 3001/tcp`.
+5. Buka `http://<IP-VM>:3001` di browser laptop.
+
+Perhatian: tombol **"Ambil lokasi saya"** memakai GPS browser yang hanya aktif pada `localhost` atau HTTPS. Pada alamat `http://<IP-VM>`, pilih lokasi secara manual dengan menggeser pin di peta.
 
 ---
 
@@ -263,6 +311,9 @@ sudo service postgresql start
 ### 2. Port Sudah Terpakai (`EADDRINUSE: address already in use :::3000` atau `:::3001`)
 Jika port 3000 atau 3001 sedang diduduki oleh proses lain di latar belakang:
 ```bash
+# Pasang alat bantu bila belum ada (umum pada Ubuntu Server minimal)
+sudo apt install -y lsof psmisc
+
 # Periksa proses yang menduduki port 3000 atau 3001
 lsof -i :3000
 lsof -i :3001
@@ -279,8 +330,26 @@ Setelah proses lama dihentikan, jalankan kembali perintah `npm run dev`.
   2. Rute statis `/uploads` pada backend telah dikonfigurasi dengan header `Cross-Origin-Resource-Policy: cross-origin` agar port 3001 dapat memuat berkas gambar secara lintas-origin.
 * **Peta Leaflet Tidak Memuat Tile (Kotak Abu-Abu)**:
   1. Leaflet mengunduh ubin peta secara daring dari OpenStreetMap (`https://{s}.tile.openstreetmap.org/...`). Pastikan koneksi internet aktif.
-  2. Verifikasi koneksi dari dalam terminal WSL:
+  2. Verifikasi koneksi dari dalam terminal Ubuntu:
      ```bash
      curl -I https://tile.openstreetmap.org
      ```
      Jika curl mengembalikan status `200 OK`, segarkan (*hard refresh*) browser menggunakan `Ctrl + F5`.
+
+### 4. `403 Forbidden` atau Gagal Mengunduh Paket saat `apt install`
+Penyebab umumnya indeks paket usang atau mirror Ubuntu sedang bermasalah:
+```bash
+# 1. Segarkan indeks paket, lalu ulangi instalasi
+sudo apt update
+sudo apt install -y postgresql postgresql-contrib postgis
+
+# 2. Jika masih gagal, ganti mirror ke server utama Ubuntu
+grep -rn "archive.ubuntu.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null
+sudo sed -i 's|id.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/sources.list.d/ubuntu.sources
+sudo apt update
+sudo apt install -y --fix-missing postgresql postgresql-contrib postgis
+```
+Jika berkas `ubuntu.sources` tidak ada, ganti nama berkas pada perintah `sed` sesuai hasil `grep`. Pastikan juga jam sistem benar (`date`) dan jaringan VM aktif (`ping -c 3 archive.ubuntu.com`).
+
+### 5. `cd: ~/civicvoice: No such file or directory`
+Repositori belum di-clone. Jalankan langkah 3 (`git clone ...`) terlebih dahulu.
