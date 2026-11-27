@@ -90,37 +90,33 @@ Catatan:
 
 ### 5. Konfigurasi Pengguna, Basis Data, dan PostGIS
 
-Masuk ke terminal PostgreSQL (`psql`) sebagai user default `postgres`:
+Jalankan perintah berikut satu per satu (setiap perintah berdiri sendiri, tanpa masuk ke prompt `psql`). Ganti `password_rahasia_anda` dengan kata sandi lokal Anda, dan ingat nilainya karena dipakai lagi di langkah 6:
 
 ```bash
-sudo -u postgres psql
+# 1. Buat pengguna civicvoice
+sudo -u postgres psql -c "CREATE USER civicvoice WITH PASSWORD 'password_rahasia_anda';"
+
+# 2. Buat basis data civicvoice dengan pemilik pengguna tersebut
+sudo -u postgres psql -c "CREATE DATABASE civicvoice OWNER civicvoice;"
+
+# 3. Aktifkan ekstensi spasial PostGIS dan kriptografi pgcrypto DI DALAM database civicvoice
+#    (hanya superuser postgres yang boleh membuat ekstensi PostGIS, jadi wajib dilakukan di sini)
+sudo -u postgres psql -d civicvoice -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+sudo -u postgres psql -d civicvoice -c "CREATE EXTENSION IF NOT EXISTS pgcrypto;"
+
+# 4. Verifikasi versi PostGIS yang terpasang
+sudo -u postgres psql -d civicvoice -c "SELECT PostGIS_Version();"
 ```
 
-Jalankan perintah SQL berikut (ganti `password_rahasia_anda` dengan kata sandi lokal Anda):
+Jika perintah 1 atau 2 menjawab `already exists`, pengguna atau basis datanya sudah ada, abaikan pesan itu dan lanjutkan ke perintah berikutnya.
 
-```sql
--- 1. Buat pengguna civicvoice
-CREATE USER civicvoice WITH PASSWORD 'password_rahasia_anda';
+**Pemeriksaan wajib sebelum lanjut.** Pastikan kedua ekstensi aktif di database `civicvoice`:
 
--- 2. Buat basis data civicvoice dengan pemilik pengguna tersebut
-CREATE DATABASE civicvoice OWNER civicvoice;
-
--- 3. Berikan hak akses penuh pada database
-GRANT ALL PRIVILEGES ON DATABASE civicvoice TO civicvoice;
-
--- 4. Hubungkan ke basis data civicvoice
-\c civicvoice
-
--- 5. Aktifkan ekstensi spasial PostGIS dan kriptografi pgcrypto
-CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
--- 6. Verifikasi versi PostGIS yang terpasang
-SELECT PostGIS_Version();
-
--- 7. Keluar dari prompt psql
-\q
+```bash
+sudo -u postgres psql -d civicvoice -c "\dx"
 ```
+
+Daftar hasilnya harus memuat `postgis` dan `pgcrypto`. Jika `postgis` tidak ada, ulangi perintah nomor 3. Jangan melanjutkan ke langkah berikutnya sebelum keduanya tampil, karena migrasi pada langkah 8 akan gagal dengan pesan `permission denied to create extension "postgis"`.
 
 ### 6. Konfigurasi Variabel Lingkungan (.env)
 
@@ -129,9 +125,11 @@ Masuk ke direktori repositori CivicVoice (hasil clone di langkah 3):
 ```bash
 cd ~/civicvoice
 
-# Salin berkas konfigurasi template ke root, backend, dan frontend
+# Salin berkas konfigurasi template ke root dan backend
 cp .env.example .env
 cp .env.example backend/.env
+
+# Buat konfigurasi frontend (URL API backend)
 echo "NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1" > frontend/.env.local
 ```
 
@@ -156,7 +154,7 @@ CORS_ORIGIN=http://localhost:3001
 UPLOAD_DIR=./uploads
 ```
 
-Pastikan juga `frontend/.env.local` memuat URL API backend:
+Pastikan `frontend/.env.local` sudah terbuat dan memuat URL API backend (`cat frontend/.env.local`):
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3000/api/v1
 ```
@@ -353,3 +351,23 @@ Jika berkas `ubuntu.sources` tidak ada, ganti nama berkas pada perintah `sed` se
 
 ### 5. `cd: ~/civicvoice: No such file or directory`
 Repositori belum di-clone. Jalankan langkah 3 (`git clone ...`) terlebih dahulu.
+
+### 6. `permission denied to create extension "postgis"` saat `npm run migrate`
+Ekstensi PostGIS belum aktif di database `civicvoice` (hanya superuser yang boleh membuatnya). Jalankan:
+
+```bash
+sudo -u postgres psql -d civicvoice -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+sudo -u postgres psql -d civicvoice -c "\dx"
+```
+
+Pastikan `postgis` muncul di daftar, lalu ulangi `npm run migrate`. Jika muncul `database "civicvoice" does not exist`, ulangi langkah 5 dari perintah nomor 2. Jika muncul `could not open extension control file`, pasang ulang paketnya: `sudo apt update && sudo apt install -y postgis`.
+
+### 7. `password authentication failed` atau backend tidak bisa terhubung ke database
+Kata sandi pada `DATABASE_URL` di `backend/.env` harus sama dengan yang dipakai saat membuat pengguna di langkah 5. Untuk mengganti kata sandi pengguna:
+
+```bash
+sudo -u postgres psql -c "ALTER USER civicvoice WITH PASSWORD 'password_baru';"
+```
+
+lalu samakan `DATABASE_URL` di `.env` dan `backend/.env`.
+
