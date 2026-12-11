@@ -335,19 +335,41 @@ Setelah proses lama dihentikan, jalankan kembali perintah `npm run dev`.
      Jika curl mengembalikan status `200 OK`, segarkan (*hard refresh*) browser menggunakan `Ctrl + F5`.
 
 ### 4. `403 Forbidden` atau Gagal Mengunduh Paket saat `apt install`
-Penyebab umumnya indeks paket usang atau mirror Ubuntu sedang bermasalah:
+Penyebab umumnya indeks paket usang, mirror Ubuntu sedang menolak unduhan, atau jaringan memblokir lalu lintas HTTP (port 80). Coba berurutan:
+
 ```bash
 # 1. Segarkan indeks paket, lalu ulangi instalasi
-sudo apt update
-sudo apt install -y postgresql postgresql-contrib postgis
-
-# 2. Jika masih gagal, ganti mirror ke server utama Ubuntu
-grep -rn "archive.ubuntu.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null
-sudo sed -i 's|id.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/sources.list.d/ubuntu.sources
+sudo apt clean
 sudo apt update
 sudo apt install -y --fix-missing postgresql postgresql-contrib postgis
 ```
-Jika berkas `ubuntu.sources` tidak ada, ganti nama berkas pada perintah `sed` sesuai hasil `grep`. Pastikan juga jam sistem benar (`date`) dan jaringan VM aktif (`ping -c 3 archive.ubuntu.com`).
+
+Jika masih gagal, ganti mirror ke server utama Ubuntu lewat HTTPS:
+
+```bash
+# 2. Lihat mirror yang sedang dipakai
+cat /etc/apt/sources.list.d/ubuntu.sources     # Ubuntu 24.04 atau lebih baru
+# (Ubuntu lama: grep -rn "archive.ubuntu.com" /etc/apt/sources.list)
+
+# 3. Ganti ke archive.ubuntu.com lewat HTTPS
+sudo sed -i 's|http://id.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+sudo apt update
+sudo apt install -y --fix-missing postgresql postgresql-contrib postgis
+```
+
+Jika `apt update` mengeluh soal HTTPS atau sertifikat, pakai `http://archive.ubuntu.com/ubuntu`. Jika tetap ditolak, uji mirror lain (hasil `200` berarti bisa dipakai), lalu ganti alamatnya dengan `sed` seperti di atas. Skrip ini otomatis memakai nama rilis Ubuntu Anda (`lsb_release -cs`):
+
+```bash
+RILIS=$(lsb_release -cs)
+for m in http://archive.ubuntu.com/ubuntu https://mirrors.edge.kernel.org/ubuntu http://kartolo.sby.datautama.net.id/ubuntu; do
+  echo -n "$m -> "
+  curl -s -o /dev/null -w "%{http_code}\n" "$m/dists/$RILIS/Release"
+done
+```
+
+Jika semua mirror menolak, masalahnya biasanya ada di jaringan (penyedia internet atau filter jaringan): coba sambungkan ke hotspot HP atau VPN, lalu ulangi `sudo apt update`.
+
+Jika instalasi sempat terhenti di tengah jalan, jalankan `sudo apt --fix-broken install` sebelum mengulang. Instalasi berhasil bila `psql --version` menampilkan versi dan `sudo service postgresql status` menunjukkan layanan aktif. Pastikan juga jam sistem benar (`date`) dan jaringan VM aktif (`ping -c 3 archive.ubuntu.com`).
 
 ### 5. `cd: ~/civicvoice: No such file or directory`
 Repositori belum di-clone. Jalankan langkah 3 (`git clone ...`) terlebih dahulu.
