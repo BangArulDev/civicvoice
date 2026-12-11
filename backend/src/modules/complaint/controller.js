@@ -1,4 +1,8 @@
-const { createComplaintSchema, listMyComplaintsQuerySchema } = require('./schema');
+const {
+  complaintIdParamSchema,
+  createComplaintSchema,
+  listMyComplaintsQuerySchema,
+} = require('./schema');
 const complaintService = require('./service');
 
 async function createComplaint(req, res, next) {
@@ -40,7 +44,7 @@ async function trackComplaint(req, res, next) {
 
 async function getComplaintById(req, res, next) {
   try {
-    const { id } = req.params;
+    const { id } = complaintIdParamSchema.parse(req.params);
     const result = await complaintService.getComplaintById(id, req.user);
     return res.status(200).json(result);
   } catch (error) {

@@ -291,6 +291,24 @@ async function findComplaintByTicketNo(ticketNo) {
   };
 }
 
+/**
+ * Mengambil riwayat perubahan status aduan secara kronologis.
+ */
+async function findStatusHistoryByComplaintId(complaintId) {
+  const query = `
+    SELECT status, note, created_at AS at
+    FROM status_history
+    WHERE complaint_id = $1
+    ORDER BY created_at ASC, id ASC;
+  `;
+  const { rows } = await pool.query(query, [complaintId]);
+  return rows.map((h) => ({
+    status: h.status,
+    note: h.note || null,
+    at: h.at instanceof Date ? h.at.toISOString() : h.at,
+  }));
+}
+
 module.exports = {
   isInsideServiceArea,
   getSuggestedSkpdId,
@@ -302,5 +320,6 @@ module.exports = {
   insertStatusHistory,
   findComplaintsByReporter,
   findComplaintById,
+  findStatusHistoryByComplaintId,
   findComplaintByTicketNo,
 };

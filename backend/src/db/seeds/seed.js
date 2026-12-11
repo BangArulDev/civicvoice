@@ -152,6 +152,12 @@ async function runSeed() {
         skpdId: skpdMap['Dinas Pekerjaan Umum'] || null,
       },
       {
+        email: 'petugas.dlh@civicvoice.grobo.go.id',
+        fullName: 'Petugas Dinas Lingkungan Hidup',
+        roleName: 'skpd',
+        skpdId: skpdMap['Dinas Lingkungan Hidup (Kebersihan)'] || null,
+      },
+      {
         email: 'warga.demo@gmail.com',
         fullName: 'Warga Demo Grobogan',
         roleName: 'warga',

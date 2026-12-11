@@ -20,6 +20,7 @@ describe('M2 Triage Queue Module Integration Tests', () => {
   let complaint1Id;
   let complaint2Id;
   let complaint3Id;
+  let complaint4Id;
   const createdComplaintDirs = [];
 
   beforeAll(async () => {
@@ -157,12 +158,31 @@ describe('M2 Triage Queue Module Integration Tests', () => {
     complaint3Id = c3.body.id;
     createdComplaintDirs.push(path.join(config.uploadDir, 'complaints', complaint3Id));
 
-    // 5. Ubah status Aduan 2 menjadi 'diverifikasi' langsung lewat SQL di basis data
+    // Aduan 4 (status ditolak -> tidak boleh muncul di antrean)
+    const c4 = await request(app)
+      .post('/api/v1/complaints')
+      .set('Authorization', `Bearer ${wargaToken}`)
+      .field('title', 'Aduan Triase 4 - Ditolak')
+      .field('categoryId', categoryId)
+      .field('description', 'Aduan keempat yang ditolak')
+      .field('lat', -7.0881)
+      .field('lng', 110.9167)
+      .attach('photos', validPngBuffer, 'foto4.png');
+    complaint4Id = c4.body.id;
+    createdComplaintDirs.push(path.join(config.uploadDir, 'complaints', complaint4Id));
+
+    // 5. Ubah status Aduan 2 menjadi 'diverifikasi' dan Aduan 4 menjadi 'ditolak'
     await pool.query("UPDATE complaints SET status = 'diverifikasi' WHERE id = $1;", [
       complaint2Id,
     ]);
+    await pool.query("UPDATE complaints SET status = 'ditolak' WHERE id = $1;", [
+      complaint4Id,
+    ]);
 
     // 6. Set waktu created_at aduan uji lebih awal agar selalu berada di urutan teratas antrean FIFO (halaman 1)
+    await pool.query("UPDATE complaints SET created_at = '2020-01-01 00:30:00Z' WHERE id = $1;", [
+      complaint4Id,
+    ]);
     await pool.query("UPDATE complaints SET created_at = '2020-01-01 01:00:00Z' WHERE id = $1;", [
       complaint1Id,
     ]);
@@ -185,10 +205,11 @@ describe('M2 Triage Queue Module Integration Tests', () => {
     }
 
     // Bersihkan database
-    await pool.query('DELETE FROM complaints WHERE id IN ($1, $2, $3);', [
+    await pool.query('DELETE FROM complaints WHERE id IN ($1, $2, $3, $4);', [
       complaint1Id,
       complaint2Id,
       complaint3Id,
+      complaint4Id,
     ]);
     await pool.query('DELETE FROM users WHERE id IN ($1, $2);', [operatorUserId, wargaUserId]);
 
@@ -226,7 +247,7 @@ describe('M2 Triage Queue Module Integration Tests', () => {
   });
 
   describe('2. Filter Status & Urutan Antrean FIFO', () => {
-    it('harus hanya menampilkan aduan berstatus "baru" (Aduan 2 yang berstatus "diverifikasi" tidak boleh muncul)', async () => {
+    it('harus menampilkan aduan berstatus "baru" dan "diverifikasi" secara FIFO serta mengecualikan status lain', async () => {
       const res = await request(app)
         .get('/api/v1/triage/queue')
         .set('Authorization', `Bearer ${operatorToken}`);
@@ -234,25 +255,27 @@ describe('M2 Triage Queue Module Integration Tests', () => {
       expect(res.status).toBe(200);
 
       const items = res.body.data;
-      // Pastikan semua item berstatus 'baru'
+      // Pastikan semua item berstatus 'baru' atau 'diverifikasi'
       items.forEach((item) => {
-        expect(item.status).toBe('baru');
+        expect(['baru', 'diverifikasi']).toContain(item.status);
       });
 
-      // Aduan 2 tidak boleh ada dalam antrean
-      const foundAduan2 = items.find((item) => item.id === complaint2Id);
-      expect(foundAduan2).toBeUndefined();
-
-      // Aduan 1 dan 3 harus ada dalam antrean
+      // Aduan 1 ('baru'), Aduan 2 ('diverifikasi'), dan Aduan 3 ('baru') harus ada dalam antrean
       const foundAduan1 = items.find((item) => item.id === complaint1Id);
+      const foundAduan2 = items.find((item) => item.id === complaint2Id);
       const foundAduan3 = items.find((item) => item.id === complaint3Id);
+      const foundAduan4 = items.find((item) => item.id === complaint4Id);
       expect(foundAduan1).toBeDefined();
+      expect(foundAduan2).toBeDefined();
       expect(foundAduan3).toBeDefined();
+      expect(foundAduan4).toBeUndefined();
 
-      // Urutan antrean harus FIFO (Aduan 1 lebih dulu daripada Aduan 3)
+      // Urutan antrean harus FIFO (Aduan 1 -> Aduan 2 -> Aduan 3)
       const idx1 = items.findIndex((i) => i.id === complaint1Id);
+      const idx2 = items.findIndex((i) => i.id === complaint2Id);
       const idx3 = items.findIndex((i) => i.id === complaint3Id);
-      expect(idx1).toBeLessThan(idx3);
+      expect(idx1).toBeLessThan(idx2);
+      expect(idx2).toBeLessThan(idx3);
     });
 
     it('harus menjalankan paginasi (page & limit) dengan benar', async () => {

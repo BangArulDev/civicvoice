@@ -37,7 +37,12 @@ const listMyComplaintsQuerySchema = z.object({
     .optional(),
 });
 
+const complaintIdParamSchema = z.object({
+  id: z.string().uuid('Format ID aduan tidak valid'),
+});
+
 module.exports = {
+  complaintIdParamSchema,
   createComplaintSchema,
   listMyComplaintsQuerySchema,
 };

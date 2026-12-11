@@ -6,6 +6,7 @@ const pool = require('../../db/pool');
 const config = require('../../common/config');
 const { validationError, notFound, forbidden } = require('../../common/errors');
 const cryptoHelper = require('../../common/crypto');
+const triageService = require('../triage/service');
 const complaintRepository = require('./repository');
 
 /**
@@ -262,10 +263,17 @@ async function getComplaintById(id, user) {
     throw notFound('Aduan tidak ditemukan');
   }
 
+  // Ambil info disposisi aktif melalui layanan modul triage
+  const activeDisposition = await triageService.getActiveDispositionByComplaintId(id);
+
   // Pengecekan Otorisasi Berdasarkan Peran
   if (user.role === 'skpd') {
-    // TODO: izinkan akses SKPD setelah fitur disposisi M2/M3 selesai
-    throw forbidden('Akses untuk petugas SKPD belum dibuka hingga modul disposisi aktif');
+    // Petugas SKPD hanya boleh melihat aduan yang disposisi aktifnya ditujukan ke SKPD-nya
+    if (!user.skpdId || !activeDisposition || activeDisposition.skpdId !== user.skpdId) {
+      throw forbidden(
+        'Anda tidak memiliki izin untuk melihat aduan yang tidak didisposisikan ke SKPD Anda'
+      );
+    }
   }
 
   if (user.role === 'warga') {
@@ -276,7 +284,13 @@ async function getComplaintById(id, user) {
   }
 
   // Operator dan Admin diizinkan melihat semua aduan
-  return formatComplaintResponse(row);
+  const history = await complaintRepository.findStatusHistoryByComplaintId(id);
+
+  return {
+    ...formatComplaintResponse(row),
+    history,
+    disposition: activeDisposition || null,
+  };
 }
 
 async function listCategories() {

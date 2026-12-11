@@ -230,8 +230,8 @@ paths:
   /triage/queue:
     get:
       tags: [Triage]
-      summary: Antrean aduan baru untuk operator
-      description: Peran operator.
+      summary: Antrean aduan yang menunggu verifikasi atau disposisi
+      description: Peran operator dan admin. Memuat aduan berstatus baru atau diverifikasi.
       operationId: getTriageQueue
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -343,6 +343,28 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /skpd:
+    get:
+      tags: [Triage]
+      summary: Daftar SKPD tujuan disposisi
+      description: Peran operator dan admin.
+      operationId: listSkpd
+      responses:
+        '200':
+          description: Daftar SKPD aktif, diurutkan menurut nama
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Skpd'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /skpd/tasks:
     get:
       tags: [SLA]
@@ -789,6 +811,14 @@ components:
         name:
           type: string
           example: Jalan Rusak
+    Skpd:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Dinas Pekerjaan Umum
     GeoPoint:
       type: object
       required: [lat, lng]
