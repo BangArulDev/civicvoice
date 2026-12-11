@@ -7,6 +7,7 @@ const config = require('../../common/config');
 const { validationError, notFound, forbidden } = require('../../common/errors');
 const cryptoHelper = require('../../common/crypto');
 const triageService = require('../triage/service');
+const slaService = require('../sla/service');
 const complaintRepository = require('./repository');
 
 /**
@@ -284,14 +285,18 @@ async function getComplaintById(id, user) {
   }
 
   // Operator dan Admin diizinkan melihat semua aduan
-  const history = await complaintRepository.findStatusHistoryByComplaintId(id);
-  const suggestedSkpdId = await complaintRepository.getSuggestedSkpdId(row.category_id);
+  const [history, suggestedSkpdId, evidence] = await Promise.all([
+    complaintRepository.findStatusHistoryByComplaintId(id),
+    complaintRepository.getSuggestedSkpdId(row.category_id),
+    slaService.getEvidenceByComplaintId(id),
+  ]);
 
   return {
     ...formatComplaintResponse(row),
     suggestedSkpdId,
     history,
     disposition: activeDisposition || null,
+    evidence,
   };
 }
 

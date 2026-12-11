@@ -1,5 +1,6 @@
 const pool = require('../../db/pool');
 const { conflict, forbidden, notFound, validationError } = require('../../common/errors');
+const notifierService = require('../notifier/service');
 const triageRepository = require('./repository');
 
 function toIsoString(value) {
@@ -168,6 +169,29 @@ async function verifyComplaint({ complaintId, data, currentUser, ip }) {
       client
     );
 
+    // Kirim notifikasi ke pelapor terdaftar dalam transaksi yang sama (anonim tanpa akun dilewati)
+    if (complaint.reporter_id) {
+      const notifTitle =
+        nextStatus === 'diverifikasi'
+          ? `Aduan ${complaint.ticket_no} Diverifikasi`
+          : `Aduan ${complaint.ticket_no} Ditolak`;
+      const notifBody =
+        nextStatus === 'diverifikasi'
+          ? `Aduan Anda dengan nomor tiket ${complaint.ticket_no} telah diverifikasi oleh operator.`
+          : `Aduan Anda (${complaint.ticket_no}) ditolak dengan alasan: ${historyNote}`;
+
+      await notifierService.createNotification(
+        {
+          userId: complaint.reporter_id,
+          type: 'status_changed',
+          title: notifTitle,
+          body: notifBody,
+          complaintId,
+        },
+        client
+      );
+    }
+
     const updatedRow = await triageRepository.findComplaintDetailById(complaintId, client);
 
     await client.query('COMMIT');
@@ -243,6 +267,32 @@ async function disposeComplaint({ complaintId, data, currentUser, ip }) {
         entity: 'complaints',
         entityId: complaintId,
         ip,
+      },
+      client
+    );
+
+    // Notifikasi status_changed ke pelapor terdaftar (jika ada)
+    if (complaint.reporter_id) {
+      await notifierService.createNotification(
+        {
+          userId: complaint.reporter_id,
+          type: 'status_changed',
+          title: `Aduan ${complaint.ticket_no} Didisposisikan`,
+          body: `Aduan ${complaint.ticket_no} telah diteruskan ke ${skpd.name} untuk ditindaklanjuti.`,
+          complaintId,
+        },
+        client
+      );
+    }
+
+    // Notifikasi assigned ke seluruh petugas SKPD tujuan
+    await notifierService.notifySkpd(
+      skpd.id,
+      {
+        type: 'assigned',
+        title: `Tugas Baru ${complaint.ticket_no}`,
+        body: `Aduan ${complaint.ticket_no} (${complaint.title}) telah didisposisikan ke ${skpd.name}.`,
+        complaintId,
       },
       client
     );
@@ -338,6 +388,32 @@ async function returnComplaint({ complaintId, data, currentUser, ip }) {
         entity: 'complaints',
         entityId: complaintId,
         ip,
+      },
+      client
+    );
+
+    // Notifikasi status_changed ke pelapor terdaftar (jika ada)
+    if (complaint.reporter_id) {
+      await notifierService.createNotification(
+        {
+          userId: complaint.reporter_id,
+          type: 'status_changed',
+          title: `Aduan ${complaint.ticket_no} Dikembalikan ke Operator`,
+          body: `Aduan ${complaint.ticket_no} sedang ditinjau ulang oleh operator untuk penentuan dinas yang tepat.`,
+          complaintId,
+        },
+        client
+      );
+    }
+
+    // Notifikasi returned ke seluruh operator aktif
+    await notifierService.notifyRole(
+      'operator',
+      {
+        type: 'returned',
+        title: `Aduan ${complaint.ticket_no} Dikembalikan SKPD`,
+        body: `Aduan ${complaint.ticket_no} dikembalikan ke antrean operator dengan alasan: ${data.reason}`,
+        complaintId,
       },
       client
     );

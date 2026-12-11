@@ -484,6 +484,52 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /notifications:
+    get:
+      tags: [SLA]
+      summary: Daftar notifikasi dalam aplikasi milik pengguna
+      description: Semua peran yang login. Hanya notifikasi milik pengguna sendiri.
+      operationId: listNotifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: unread
+          in: query
+          description: Bila true, hanya yang belum dibaca
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Daftar notifikasi, terbaru lebih dulu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/{id}/read:
+    patch:
+      tags: [SLA]
+      summary: Tandai notifikasi sudah dibaca
+      operationId: markNotificationRead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notifikasi diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /public/heatmap:
     get:
       tags: [Public]
@@ -819,6 +865,44 @@ components:
         name:
           type: string
           example: Dinas Pekerjaan Umum
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [status_changed, assigned, returned, sla_warning, sla_breached]
+        title:
+          type: string
+        body:
+          type: string
+        complaintId:
+          type: string
+          format: uuid
+          nullable: true
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    NotificationPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        unreadCount:
+          type: integer
     GeoPoint:
       type: object
       required: [lat, lng]

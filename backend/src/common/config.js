@@ -59,6 +59,10 @@ const config = {
   seed: {
     userPassword: process.env.SEED_USER_PASSWORD,
   },
+  sla: {
+    checkCron: process.env.SLA_CHECK_CRON || '*/15 * * * *',
+    warningHours: parseInt(process.env.SLA_WARNING_HOURS, 10) || 12,
+  },
   rateLimit: {
     windowMs: 15 * 60 * 1000, // 15 menit
     max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 1000, // Batas umum

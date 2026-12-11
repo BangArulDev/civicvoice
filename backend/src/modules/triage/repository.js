@@ -70,7 +70,7 @@ async function getTriageQueue({ page = 1, limit = 20 }) {
  */
 async function findComplaintByIdForUpdate(id, client) {
   const query = `
-    SELECT id, ticket_no, category_id, priority, status, skpd_id
+    SELECT id, ticket_no, title, reporter_id, category_id, priority, status, skpd_id
     FROM complaints
     WHERE id = $1
     FOR UPDATE;
