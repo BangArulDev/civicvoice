@@ -46,8 +46,32 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    loadUser();
-  }, [loadUser]);
+    let active = true;
+    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+
+    const task = token
+      ? apiFetch('/auth/me')
+          .then((userData) => {
+            if (active) setUser(userData);
+          })
+          .catch((err) => {
+            console.warn('[AUTH] Gagal memuat profil pengguna:', err.message);
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            if (active) setUser(null);
+          })
+      : Promise.resolve().then(() => {
+          if (active) setUser(null);
+        });
+
+    task.finally(() => {
+      if (active) setIsLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Fungsi Login
   const login = async ({ email, password }) => {

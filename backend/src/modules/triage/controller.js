@@ -76,6 +76,15 @@ async function returnComplaint(req, res, next) {
   }
 }
 
+async function listSkpd(req, res, next) {
+  try {
+    const result = await triageService.listSkpd();
+    return res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function listSkpdTasks(req, res, next) {
   try {
     const validatedQuery = listSkpdTasksQuerySchema.parse(req.query);
@@ -95,5 +104,6 @@ module.exports = {
   verifyComplaint,
   disposeComplaint,
   returnComplaint,
+  listSkpd,
   listSkpdTasks,
 };

@@ -33,6 +33,8 @@ export default function LoginPage() {
         router.push('/aduan/baru');
       } else if (user.role === 'operator' || user.role === 'admin') {
         router.push('/operator/antrean');
+      } else if (user.role === 'skpd') {
+        router.push('/skpd/tugas');
       } else {
         router.push('/');
       }

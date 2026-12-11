@@ -285,9 +285,11 @@ async function getComplaintById(id, user) {
 
   // Operator dan Admin diizinkan melihat semua aduan
   const history = await complaintRepository.findStatusHistoryByComplaintId(id);
+  const suggestedSkpdId = await complaintRepository.getSuggestedSkpdId(row.category_id);
 
   return {
     ...formatComplaintResponse(row),
+    suggestedSkpdId,
     history,
     disposition: activeDisposition || null,
   };

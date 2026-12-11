@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
 import StatusBadge from '@/components/StatusBadge';
@@ -23,29 +23,32 @@ function AduanSayaList() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const fetchMyComplaints = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage('');
-
-    try {
-      let query = `/complaints/mine?page=${page}&limit=${limit}`;
-      if (statusFilter) {
-        query += `&status=${statusFilter}`;
-      }
-
-      const res = await apiFetch(query);
-      setComplaints(res.data || []);
-      setTotal(res.total || 0);
-    } catch (err) {
-      setErrorMessage(err.message || 'Gagal memuat daftar aduan Anda.');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [page, limit, statusFilter]);
-
   useEffect(() => {
-    fetchMyComplaints();
-  }, [fetchMyComplaints]);
+    let active = true;
+    let query = `/complaints/mine?page=${page}&limit=${limit}`;
+    if (statusFilter) {
+      query += `&status=${statusFilter}`;
+    }
+
+    apiFetch(query)
+      .then((res) => {
+        if (!active) return;
+        setComplaints(res.data || []);
+        setTotal(res.total || 0);
+        setErrorMessage('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMessage(err.message || 'Gagal memuat daftar aduan Anda.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [page, limit, statusFilter]);
 
   const totalPages = Math.ceil(total / limit) || 1;
 

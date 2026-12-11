@@ -130,6 +130,20 @@ async function findActiveCategoryById(categoryId, client = pool) {
 }
 
 /**
+ * Mengambil seluruh daftar SKPD aktif diurutkan menurut nama (ASC).
+ */
+async function findAllActiveSkpd() {
+  const query = `
+    SELECT id, name
+    FROM skpd
+    WHERE is_active = TRUE
+    ORDER BY name ASC;
+  `;
+  const { rows } = await pool.query(query);
+  return rows;
+}
+
+/**
  * Memeriksa keberadaan SKPD aktif.
  */
 async function findActiveSkpdById(skpdId, client = pool) {
@@ -378,6 +392,7 @@ module.exports = {
   findComplaintByIdForUpdate,
   findComplaintDetailById,
   findActiveCategoryById,
+  findAllActiveSkpd,
   findActiveSkpdById,
   updateComplaintVerification,
   insertDisposition,

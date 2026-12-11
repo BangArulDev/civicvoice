@@ -378,6 +378,19 @@ async function listSkpdTasks({ currentUser, query }) {
 }
 
 /**
+ * Mengambil daftar SKPD aktif yang diurutkan menurut nama untuk tujuan disposisi.
+ */
+async function listSkpd() {
+  const rows = await triageRepository.findAllActiveSkpd();
+  return {
+    data: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+    })),
+  };
+}
+
+/**
  * Mengambil info disposisi aktif sebuah aduan (digunakan oleh modul lain seperti complaint).
  */
 async function getActiveDispositionByComplaintId(complaintId) {
@@ -401,6 +414,7 @@ module.exports = {
   verifyComplaint,
   disposeComplaint,
   returnComplaint,
+  listSkpd,
   listSkpdTasks,
   getActiveDispositionByComplaintId,
 };

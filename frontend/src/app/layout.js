@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import './globals.css';
 import { AuthProvider } from '@/lib/auth';
 import Navbar from '@/components/Navbar';
@@ -13,7 +14,9 @@ export default function RootLayout({ children }) {
     <html lang="id" className="h-full">
       <body className="min-h-full flex flex-col bg-gray-50 text-gray-900 antialiased font-sans">
         <AuthProvider>
-          <Navbar />
+          <Suspense fallback={<div className="h-16 bg-white border-b border-gray-200" />}>
+            <Navbar />
+          </Suspense>
           <main className="flex-1 flex flex-col">{children}</main>
           <footer className="bg-white border-t border-gray-200 py-6 mt-auto">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-gray-500">

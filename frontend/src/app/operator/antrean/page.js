@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
 import StatusBadge from '@/components/StatusBadge';
 import { apiFetch } from '@/lib/api';
@@ -26,14 +27,12 @@ function AntreanOperatorList() {
     process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1'
   ).replace(/\/api\/v1\/?$/, '');
 
-  const fetchQueue = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage('');
-
+  const loadQueue = useCallback(async () => {
     try {
       const res = await apiFetch(`/triage/queue?page=${page}&limit=${limit}`);
       setQueue(res.data || []);
       setTotal(res.total || 0);
+      setErrorMessage('');
     } catch (err) {
       setErrorMessage(err.message || 'Gagal memuat antrean triase.');
     } finally {
@@ -41,9 +40,32 @@ function AntreanOperatorList() {
     }
   }, [page, limit]);
 
+  const fetchQueue = () => {
+    setIsLoading(true);
+    setErrorMessage('');
+    loadQueue();
+  };
+
   useEffect(() => {
-    fetchQueue();
-  }, [fetchQueue]);
+    let active = true;
+    apiFetch(`/triage/queue?page=${page}&limit=${limit}`)
+      .then((res) => {
+        if (!active) return;
+        setQueue(res.data || []);
+        setTotal(res.total || 0);
+        setErrorMessage('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorMessage(err.message || 'Gagal memuat antrean triase.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, limit]);
 
   const totalPages = Math.ceil(total / limit) || 1;
 
@@ -67,7 +89,7 @@ function AntreanOperatorList() {
             </span>
           </div>
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Daftar aduan baru yang perlu diverifikasi dan didisposisi ke dinas terkait (SKPD)
+            Daftar aduan berstatus baru dan diverifikasi yang perlu ditindaklanjuti ke dinas terkait (SKPD)
           </p>
         </div>
 
@@ -115,9 +137,11 @@ function AntreanOperatorList() {
                     <th className="py-3 px-4">Nomor Tiket</th>
                     <th className="py-3 px-4">Judul Aduan</th>
                     <th className="py-3 px-4">Kategori</th>
+                    <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Prioritas</th>
                     <th className="py-3 px-4">SKPD Usulan</th>
                     <th className="py-3 px-4">Waktu Masuk</th>
+                    <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -169,6 +193,9 @@ function AntreanOperatorList() {
                           {item.category}
                         </td>
                         <td className="py-2.5 px-4 whitespace-nowrap">
+                          <StatusBadge status={item.status} />
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded text-[11px] border ${prio.classes}`}
                           >
@@ -181,6 +208,14 @@ function AntreanOperatorList() {
                           )}
                         </td>
                         <td className="py-2.5 px-4 text-gray-500 whitespace-nowrap">{dateStr}</td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          <Link
+                            href={`/operator/aduan/${item.id}`}
+                            className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition"
+                          >
+                            Detail
+                          </Link>
+                        </td>
                       </tr>
                     );
                   })}
@@ -233,9 +268,12 @@ function AntreanOperatorList() {
                     )}
 
                     <div className="space-y-1 min-w-0">
-                      <span className="font-mono text-xs font-bold text-emerald-800">
-                        {item.ticketNo}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-emerald-800">
+                          {item.ticketNo}
+                        </span>
+                        <StatusBadge status={item.status} />
+                      </div>
                       <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">
                         {item.title}
                       </h3>
@@ -254,6 +292,13 @@ function AntreanOperatorList() {
                       <span>{dateStr}</span>
                     </div>
                   </div>
+
+                  <Link
+                    href={`/operator/aduan/${item.id}`}
+                    className="w-full text-center px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition"
+                  >
+                    Detail
+                  </Link>
                 </div>
               );
             })}

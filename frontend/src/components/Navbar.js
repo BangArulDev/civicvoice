@@ -80,12 +80,26 @@ export default function Navbar() {
               <Link
                 href="/operator/antrean"
                 className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                  isActive('/operator/antrean')
+                  pathname?.startsWith('/operator')
                     ? 'text-emerald-700 bg-emerald-50'
                     : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
                 }`}
               >
                 Antrean Operator
+              </Link>
+            )}
+
+            {/* Menu Petugas SKPD */}
+            {role === 'skpd' && (
+              <Link
+                href="/skpd/tugas"
+                className={`px-3 py-2 rounded-md text-sm font-medium transition ${
+                  pathname?.startsWith('/skpd/tugas')
+                    ? 'text-emerald-700 bg-emerald-50'
+                    : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+                }`}
+              >
+                Tugas Saya
               </Link>
             )}
 
@@ -220,12 +234,26 @@ export default function Navbar() {
               href="/operator/antrean"
               onClick={closeMenu}
               className={`block px-3 py-2 rounded-md text-base font-medium ${
-                isActive('/operator/antrean')
+                pathname?.startsWith('/operator')
                   ? 'text-emerald-700 bg-emerald-50'
                   : 'text-gray-700 hover:bg-gray-50'
               }`}
             >
               Antrean Operator
+            </Link>
+          )}
+
+          {role === 'skpd' && (
+            <Link
+              href="/skpd/tugas"
+              onClick={closeMenu}
+              className={`block px-3 py-2 rounded-md text-base font-medium ${
+                pathname?.startsWith('/skpd/tugas')
+                  ? 'text-emerald-700 bg-emerald-50'
+                  : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              Tugas Saya
             </Link>
           )}
 

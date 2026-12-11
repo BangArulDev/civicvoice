@@ -65,7 +65,7 @@ describe('M2 Triage, Disposition & SLA Integration Tests', () => {
       `);
     }
 
-    // Pastikan dua SKPD uji tersedia
+    // Pastikan 4 SKPD uji tersedia
     const dpuRes = await pool.query(
       `INSERT INTO skpd (name, code, description)
        VALUES ('Dinas Pekerjaan Umum', 'DPU', 'Infrastruktur jalan')
@@ -81,6 +81,18 @@ describe('M2 Triage, Disposition & SLA Integration Tests', () => {
        RETURNING id;`
     );
     dlhSkpdId = dlhRes.rows[0].id;
+
+    await pool.query(
+      `INSERT INTO skpd (name, code, description)
+       VALUES ('Dinas Perhubungan', 'DISHUB', 'Penerangan jalan umum dan lalu lintas')
+       ON CONFLICT (name) DO UPDATE SET is_active = TRUE;`
+    );
+
+    await pool.query(
+      `INSERT INTO skpd (name, code, description)
+       VALUES ('Satpol PP', 'SATPOLPP', 'Ketertiban umum dan penertiban')
+       ON CONFLICT (name) DO UPDATE SET is_active = TRUE;`
+    );
 
     // Pastikan dua kategori aktif tersedia
     const cat1Res = await pool.query(
@@ -522,6 +534,41 @@ describe('M2 Triage, Disposition & SLA Integration Tests', () => {
         'complaint.return',
         'complaint.disposition',
       ]);
+    });
+  });
+
+  describe('4. Daftar SKPD Tujuan Disposisi (GET /api/v1/skpd)', () => {
+    it('harus menolak permintaan tanpa token dengan status 401', async () => {
+      const res = await request(app).get('/api/v1/skpd');
+      expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe('UNAUTHORIZED');
+    });
+
+    it('harus menolak warga dengan status 403', async () => {
+      const res = await request(app)
+        .get('/api/v1/skpd')
+        .set('Authorization', `Bearer ${wargaToken}`);
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('harus mengembalikan daftar SKPD aktif terurut nama untuk operator (minimal 4 SKPD)', async () => {
+      const res = await request(app)
+        .get('/api/v1/skpd')
+        .set('Authorization', `Bearer ${operatorToken}`);
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body.data)).toBe(true);
+      expect(res.body.data.length).toBeGreaterThanOrEqual(4);
+
+      res.body.data.forEach((item) => {
+        expect(typeof item.id).toBe('number');
+        expect(typeof item.name).toBe('string');
+      });
+
+      const names = res.body.data.map((item) => item.name);
+      const sortedNames = [...names].sort((a, b) => a.localeCompare(b));
+      expect(names).toEqual(sortedNames);
     });
   });
 });

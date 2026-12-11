@@ -38,7 +38,7 @@ export default function RequireRole({ allowedRoles = [], children }) {
         </div>
         <h2 className="text-xl font-bold text-gray-900 mb-2">Akses Ditolak</h2>
         <p className="text-sm text-gray-600 mb-6">
-          Akun Anda memiliki peran <span className="font-semibold text-gray-800">'{role}'</span>,
+          Akun Anda memiliki peran <span className="font-semibold text-gray-800">&lsquo;{role}&rsquo;</span>,
           yang tidak memiliki hak akses untuk membuka halaman ini.
         </p>
         <Link

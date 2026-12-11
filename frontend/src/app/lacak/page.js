@@ -25,7 +25,7 @@ function LacakContainer() {
 
   const [ticketInput, setTicketInput] = useState(initialTicket);
   const [trackResult, setTrackResult] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(initialTicket));
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleTrack = useCallback(async (ticketToSearch) => {
@@ -56,10 +56,33 @@ function LacakContainer() {
 
   // Jika terdapat query param ?tiket= saat pertama kali membuka halaman, langsung lacak
   useEffect(() => {
-    if (initialTicket) {
-      handleTrack(initialTicket);
-    }
-  }, [initialTicket, handleTrack]);
+    const cleanTicket = (initialTicket || '').trim();
+    if (!cleanTicket) return undefined;
+
+    let active = true;
+    apiFetch(`/complaints/track/${encodeURIComponent(cleanTicket)}`)
+      .then((data) => {
+        if (!active) return;
+        setTrackResult(data);
+        setErrorMessage('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setTrackResult(null);
+        if (err.status === 404 || err.code === 'NOT_FOUND') {
+          setErrorMessage('Nomor tiket tidak ditemukan. Pastikan format nomor tiket benar (contoh: CV-20261115-0001).');
+        } else {
+          setErrorMessage(err.message || 'Gagal melacak status tiket. Silakan coba beberapa saat lagi.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialTicket]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
