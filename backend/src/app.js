@@ -16,6 +16,7 @@ const complaintTriageRouter = require('./modules/triage/complaintRoutes');
 const skpdTriageRouter = require('./modules/triage/skpdRoutes');
 const slaRouter = require('./modules/sla/routes');
 const notifierRouter = require('./modules/notifier/routes');
+const publicRouter = require('./modules/public/routes');
 
 const app = express();
 
@@ -113,6 +114,7 @@ apiV1Router.use('/complaints', slaRouter);
 apiV1Router.use('/triage', triageRouter);
 apiV1Router.use('/skpd', skpdTriageRouter);
 apiV1Router.use('/notifications', notifierRouter);
+apiV1Router.use('/public', publicRouter);
 
 // Daftarkan router utama dengan prefix /api/v1
 app.use('/api/v1', apiV1Router);

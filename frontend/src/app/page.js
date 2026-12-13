@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HomeSummaryStrip from '@/components/HomeSummaryStrip';
 
 export default function HomePage() {
   return (
@@ -51,6 +52,9 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+
+      {/* Ringkasan Transparansi Publik */}
+      <HomeSummaryStrip />
 
       {/* Feature Highlights */}
       <section className="bg-white border-t border-gray-200 py-12 px-4 sm:px-6 lg:px-8">

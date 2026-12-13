@@ -104,7 +104,7 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Menu Publik: Lacak */}
+            {/* Menu Publik: Lacak & Transparansi */}
             <Link
               href="/lacak"
               className={`px-3 py-2 rounded-md text-sm font-medium transition ${
@@ -114,6 +114,16 @@ export default function Navbar() {
               }`}
             >
               Lacak Aduan
+            </Link>
+            <Link
+              href="/transparansi"
+              className={`px-3 py-2 rounded-md text-sm font-medium transition ${
+                pathname?.startsWith('/transparansi')
+                  ? 'text-emerald-700 bg-emerald-50'
+                  : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+              }`}
+            >
+              Transparansi
             </Link>
 
             {/* User State */}
@@ -270,6 +280,18 @@ export default function Navbar() {
             }`}
           >
             Lacak Aduan
+          </Link>
+
+          <Link
+            href="/transparansi"
+            onClick={closeMenu}
+            className={`block px-3 py-2 rounded-md text-base font-medium ${
+              pathname?.startsWith('/transparansi')
+                ? 'text-emerald-700 bg-emerald-50'
+                : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            Transparansi
           </Link>
 
           <div className="pt-3 border-t border-gray-200 mt-2">

@@ -259,12 +259,24 @@ Pengujian backend menggunakan Jest dan Supertest:
 ```bash
 cd ~/civicvoice/backend
 
-# Menjalankan seluruh rangkaian tes integrasi (Health, Auth, Complaint, Triage, Categories, Boundary)
+# Menjalankan seluruh rangkaian tes integrasi (Health, Auth, Complaint, Triage, SLA, Public, Categories, Boundary)
 npm test
 
 # Menjalankan tes dengan ringkasan cakupan kode (Code Coverage Report)
 npm run test:coverage
 ```
+
+---
+
+## Metrik Transparansi Publik (`slaCompliance`)
+
+Pada endpoint `GET /api/v1/public/summary`, kepatuhan SLA per SKPD (`slaCompliance`) dihitung dengan definisi:
+
+> **Kepatuhan SLA (%)** = `(Jumlah aduan selesai tepat waktu / (Jumlah aduan selesai + Jumlah aduan belum selesai yang sudah melewati due_at)) × 100`
+
+- **Selesai tepat waktu**: aduan berstatus `selesai` dengan `sla_tracking.completed_at <= sla_tracking.due_at`.
+- **Belum selesai lewat tenggat**: aduan berstatus `didisposisi`, `diterima`, atau `diproses` yang `completed_at IS NULL` dan `due_at < now()`.
+- SKPD yang tidak memiliki data pada pembagi (`denominator = 0`) dikembalikan bernilai `null`.
 
 ---
 

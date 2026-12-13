@@ -584,6 +584,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicSummary'
+  /public/complaints:
+    get:
+      tags: [Public]
+      summary: Daftar aduan yang sudah selesai (publik)
+      description: |
+        Hanya aduan berstatus selesai, terbaru lebih dulu. Tanpa identitas pelapor
+        dan tanpa koordinat presisi.
+      operationId: listPublicComplaints
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/CategoryFilter'
+        - $ref: '#/components/parameters/SkpdFilter'
+      responses:
+        '200':
+          description: Daftar aduan selesai
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicComplaintPage'
   /public/complaints/{id}:
     get:
       tags: [Public]
@@ -1182,6 +1203,40 @@ components:
                 type: string
               compliancePercent:
                 type: number
+    PublicComplaintSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticketNo:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        skpdName:
+          type: string
+        thumbUrl:
+          type: string
+          format: uri
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+    PublicComplaintPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicComplaintSummary'
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
     PublicComplaint:
       type: object
       properties:

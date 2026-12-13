@@ -249,104 +249,214 @@ async function generateCategoryPhotos(categories) {
 }
 
 /**
+ * Menghasilkan buffer JPEG placeholder untuk foto bukti penyelesaian dengan Sharp.
+ */
+async function generateEvidencePhoto() {
+  const svg = `
+    <svg width="1200" height="900" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="grad-evidence" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#065f46;stop-opacity:1" />
+          <stop offset="100%" style="stop-color:#10b981;stop-opacity:0.9" />
+        </linearGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#grad-evidence)" />
+      <rect x="50" y="50" width="1100" height="800" rx="24" fill="none" stroke="#ffffff" stroke-width="4" stroke-opacity="0.35" />
+      <text x="600" y="420" font-family="Arial, sans-serif" font-size="60" font-weight="bold" fill="#ffffff" text-anchor="middle">
+        Bukti penyelesaian
+      </text>
+      <text x="600" y="495" font-family="Arial, sans-serif" font-size="26" fill="#ecfdf5" text-anchor="middle">
+        Dokumentasi Tindak Lanjut Petugas SKPD (Simulasi Demo MVP)
+      </text>
+    </svg>
+  `;
+
+  const mainBuffer = await sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer();
+  const thumbBuffer = await sharp(Buffer.from(svg)).resize(320, 240).jpeg({ quality: 80 }).toBuffer();
+
+  return { mainBuffer, thumbBuffer };
+}
+
+/**
  * Skrip Seeder Data Demo MVP CivicVoice:
  * - 60 Aduan simulasi anonim berawalan nomor tiket CVD-XXXX
  * - Tersebar di 8 kecamatan utama Grobogan
- * - ~70% berstatus 'baru', sisanya campuran 'diverifikasi', 'diproses', 'selesai'
- * - Riwayat status (status_history) dan foto Sharp lengkap
- * - Transaksional dan Idempoten
+ * - Sebaran status: 20% baru/diverifikasi (12), 20% didisposisi/diterima (12),
+ *   25% diproses (15), 35% selesai (21)
+ * - Aduan yang sudah didisposisikan memiliki dispositions, sla_tracking (due_at +72 jam),
+ *   status_history berurutan, dan resolution_evidence (untuk yang selesai)
+ * - Tidak membuat notifikasi
  */
 async function seedDemo(customClient = null) {
   const isExternalClient = Boolean(customClient);
   const client = customClient || (await pool.connect());
 
   try {
-    console.log('=== [DEMO SEEDER] Memulai Pengisian Data Demo MVP CivicVoice (60 Aduan) ===');
+    console.log('=== [SEED DEMO] Memulai Pengisian Data Demo MVP CivicVoice (60 Aduan) ===');
     await client.query('BEGIN');
 
-    // 1. Ambil semua kategori aktif dari database
-    const catRes = await client.query(
-      'SELECT id, name FROM categories WHERE is_active = TRUE ORDER BY id ASC;'
-    );
+    // 1. Ambil semua kategori aktif beserta pemetaan SKPD utamanya
+    const catRes = await client.query(`
+      SELECT
+        c.id,
+        c.name,
+        cs.skpd_id AS primary_skpd_id
+      FROM categories c
+      LEFT JOIN LATERAL (
+        SELECT skpd_id
+        FROM category_skpd
+        WHERE category_id = c.id
+        ORDER BY is_primary DESC, skpd_id ASC
+        LIMIT 1
+      ) cs ON TRUE
+      WHERE c.is_active = TRUE
+      ORDER BY c.id ASC;
+    `);
     const categories = catRes.rows;
     if (categories.length === 0) {
       throw new Error('Tidak ada kategori aduan aktif. Jalankan npm run seed terlebih dahulu.');
     }
-    console.log(`-> Ditemukan ${categories.length} kategori aktif.`);
 
-    // 2. Bersihkan data demo lama (idempoten)
+    // Ambil ID operator dan petugas SKPD (opsional, untuk referensi history/disposisi)
+    const usersRes = await client.query(`
+      SELECT u.id, r.name AS role, u.skpd_id
+      FROM users u
+      JOIN roles r ON u.role_id = r.id
+      WHERE u.is_active = TRUE
+      ORDER BY u.created_at ASC;
+    `);
+    const operatorUser = usersRes.rows.find((u) => u.role === 'operator');
+    const skpdUserBySkpdId = {};
+    for (const u of usersRes.rows) {
+      if (u.role === 'skpd' && u.skpd_id && !skpdUserBySkpdId[u.skpd_id]) {
+        skpdUserBySkpdId[u.skpd_id] = u.id;
+      }
+    }
+
+    // 2. Bersihkan data demo lama (idempoten) termasuk folder foto & bukti
     const oldDemoRes = await client.query(
       "SELECT id FROM complaints WHERE ticket_no LIKE 'CVD-%';"
     );
     if (oldDemoRes.rows.length > 0) {
       console.log(`-> Menghapus ${oldDemoRes.rows.length} aduan demo lama (tiket CVD-*)...`);
       for (const row of oldDemoRes.rows) {
-        const oldUploadDir = path.join(config.uploadDir, 'complaints', row.id);
-        if (fs.existsSync(oldUploadDir)) {
-          fs.rmSync(oldUploadDir, { recursive: true, force: true });
+        for (const sub of ['complaints', 'evidence']) {
+          const oldDir = path.join(config.uploadDir, sub, row.id);
+          if (fs.existsSync(oldDir)) {
+            fs.rmSync(oldDir, { recursive: true, force: true });
+          }
         }
       }
       await client.query("DELETE FROM complaints WHERE ticket_no LIKE 'CVD-%';");
     }
 
-    // 3. Siapkan buffer foto Sharp per kategori
-    console.log('-> Menghasilkan berkas gambar placeholder JPEG dengan Sharp...');
+    // 3. Siapkan buffer foto aduan & bukti penyelesaian dengan Sharp
+    console.log('-> Menghasilkan gambar placeholder JPEG dengan Sharp...');
     const categoryPhotos = await generateCategoryPhotos(categories);
+    const evidencePhoto = await generateEvidencePhoto();
 
-    // 4. Susun daftar status: 42 'baru' (70%), 6 'diverifikasi' (10%), 6 'diproses' (10%), 6 'selesai' (10%)
-    const statusDistribution = [
-      ...Array(42).fill('baru'),
-      ...Array(6).fill('diverifikasi'),
-      ...Array(6).fill('diproses'),
-      ...Array(6).fill('selesai'),
+    // 4. Susun 60 skenario status + kondisi SLA (tepat waktu / terlambat / lewat tenggat)
+    // - 12 (20%) baru atau diverifikasi (6 baru, 6 diverifikasi)
+    // - 12 (20%) didisposisi atau diterima (6 didisposisi [2 overdue], 6 diterima)
+    // - 15 (25%) diproses (15 diproses [2 overdue])
+    // - 21 (35%) selesai (17 tepat waktu, 4 terlambat)
+    const scenarios = [
+      ...Array(6).fill({ status: 'baru', slaMode: 'none' }),
+      ...Array(6).fill({ status: 'diverifikasi', slaMode: 'none' }),
+      ...Array(4).fill({ status: 'didisposisi', slaMode: 'active' }),
+      ...Array(2).fill({ status: 'didisposisi', slaMode: 'overdue' }),
+      ...Array(6).fill({ status: 'diterima', slaMode: 'active' }),
+      ...Array(13).fill({ status: 'diproses', slaMode: 'active' }),
+      ...Array(2).fill({ status: 'diproses', slaMode: 'overdue' }),
+      ...Array(17).fill({ status: 'selesai', slaMode: 'ontime' }),
+      ...Array(4).fill({ status: 'selesai', slaMode: 'late' }),
     ];
 
-    // Acak urutan status agar tidak mengelompok
-    for (let i = statusDistribution.length - 1; i > 0; i--) {
+    // Acak urutan skenario agar distribusi antar kategori dan kecamatan merata
+    for (let i = scenarios.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [statusDistribution[i], statusDistribution[j]] = [statusDistribution[j], statusDistribution[i]];
+      [scenarios[i], scenarios[j]] = [scenarios[j], scenarios[i]];
     }
 
-    console.log('-> Membuat 60 aduan simulasi di 8 kecamatan Kabupaten Grobogan...');
+    console.log('-> Menyisipkan 60 aduan demo dengan alur status, disposisi, SLA, dan bukti...');
 
-    const totalComplaints = 60;
+    const totalComplaints = scenarios.length;
     const now = Date.now();
+    const HOUR_MS = 3600000;
+    const DAY_MS = 86400000;
 
     for (let i = 1; i <= totalComplaints; i++) {
       const ticketNo = `CVD-${String(i).padStart(4, '0')}`;
-      const status = statusDistribution[i - 1];
+      const { status, slaMode } = scenarios[i - 1];
 
-      // Tentukan kecamatan bergantian di 8 kecamatan
       const kecamatan = KECAMATAN_CENTERS[(i - 1) % KECAMATAN_CENTERS.length];
-
-      // Generate koordinat valid di dalam kecamatan yang lolos ST_Covers
       const coord = await generateValidCoordinate(kecamatan, client);
-
-      // Tentukan kategori (rotasi teratur)
       const category = categories[(i - 1) % categories.length];
+      const mappedSkpdId = category.primary_skpd_id || null;
 
-      // Ambil template judul & kronologi
       const templateList = COMPLAINT_TEMPLATES[category.name] || COMPLAINT_TEMPLATES['Jalan Rusak'];
       const template = templateList[(i - 1) % templateList.length];
-
       const title = template.title.replace('{kecamatan}', kecamatan.name);
       const description = template.desc.replace('{kecamatan}', kecamatan.name);
-
-      // Prioritas 1 s.d. 3 (1: normal, 2: sedang, 3: darurat)
       const priority = (i % 3) + 1;
+      const accuracyM = parseFloat((Math.random() * 15 + 5).toFixed(1));
 
-      // Waktu dibuat tersebar dalam 30 hari terakhir
-      // Formula: aduan lebih awal punya tanggal lebih lama (1 sampai 29 hari lalu)
-      const daysAgo = Math.floor(((totalComplaints - i) / totalComplaints) * 28) + 1;
-      const hoursOffset = (i * 7) % 24;
-      const minutesOffset = (i * 13) % 60;
-      const createdAt = new Date(now - (daysAgo * 86400000 + hoursOffset * 3600000 + minutesOffset * 60000));
+      // Tentukan createdAt dalam 30 hari terakhir sesuai skenario SLA agar urutan waktu selalu logis
+      let createdAtMs;
+      if (slaMode === 'active') {
+        // Dibuat 8..48 jam lalu sehingga disposedAt + 72 jam masih di masa depan
+        const hoursAgo = 8 + ((i * 5) % 40);
+        createdAtMs = now - hoursAgo * HOUR_MS;
+      } else if (slaMode === 'overdue') {
+        // Dibuat 6..18 hari lalu sehingga due_at sudah terlewati (pelanggaran SLA)
+        const daysAgo = 6 + (i % 13);
+        createdAtMs = now - daysAgo * DAY_MS - ((i * 3) % 12) * HOUR_MS;
+      } else if (slaMode === 'late') {
+        // Dibuat 7..22 hari lalu agar cukup ruang untuk selesai terlambat (> 72 jam)
+        const daysAgo = 7 + (i % 16);
+        createdAtMs = now - daysAgo * DAY_MS - ((i * 3) % 12) * HOUR_MS;
+      } else if (slaMode === 'ontime') {
+        // Dibuat 4..28 hari lalu agar selesai tepat waktu (<= 72 jam) sebelum saat ini
+        const daysAgo = 4 + (i % 25);
+        createdAtMs = now - daysAgo * DAY_MS - ((i * 3) % 12) * HOUR_MS;
+      } else {
+        // 'baru' / 'diverifikasi' tersebar dalam 1..28 hari terakhir
+        const daysAgo = 1 + (i % 28);
+        createdAtMs = now - daysAgo * DAY_MS - ((i * 5) % 18) * HOUR_MS;
+      }
 
-      const accuracyM = parseFloat((Math.random() * 15 + 5).toFixed(1)); // 5.0 - 20.0 meter
+      const createdAt = new Date(createdAtMs);
+      const isDisposedOrLater = ['didisposisi', 'diterima', 'diproses', 'selesai'].includes(status);
+      const complaintSkpdId = isDisposedOrLater ? mappedSkpdId : null;
 
-      // Insert aduan ke tabel complaints
-      const insertComplaintQuery = `
-        INSERT INTO complaints (
+      // Hitung stempel waktu berurutan setelah createdAt
+      const verifiedAt = new Date(createdAtMs + 1 * HOUR_MS);
+      const disposedAt = new Date(createdAtMs + 2 * HOUR_MS);
+      const dueAt = new Date(disposedAt.getTime() + 72 * HOUR_MS);
+      const receivedAt = new Date(disposedAt.getTime() + 2 * HOUR_MS);
+      const processedAt = new Date(disposedAt.getTime() + 6 * HOUR_MS);
+
+      let completedAt = null;
+      if (status === 'selesai') {
+        const completionOffsetHours =
+          slaMode === 'late' ? 84 + (i % 24) : 14 + (i % 40); // terlambat: 84-107j (>72j), tepat waktu: 14-53j (<=72j)
+        completedAt = new Date(Math.min(now - 60000, disposedAt.getTime() + completionOffsetHours * HOUR_MS));
+      }
+
+      const updatedAt = completedAt
+        ? completedAt
+        : status === 'diproses'
+          ? processedAt
+          : status === 'diterima'
+            ? receivedAt
+            : status === 'didisposisi'
+              ? disposedAt
+              : status === 'diverifikasi'
+                ? verifiedAt
+                : createdAt;
+
+      const { rows: insertedRows } = await client.query(
+        `INSERT INTO complaints (
           ticket_no,
           reporter_id,
           reporter_identity_enc,
@@ -359,33 +469,35 @@ async function seedDemo(customClient = null) {
           location_source,
           priority,
           status,
+          skpd_id,
           created_at,
           updated_at
         )
         VALUES (
           $1, NULL, NULL, TRUE, $2, $3, $4,
           ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography,
-          $7, 'auto', $8, $9, $10, $10
+          $7, 'auto', $8, $9, $10, $11, $12
         )
-        RETURNING id;
-      `;
-
-      const { rows: insertedRows } = await client.query(insertComplaintQuery, [
-        ticketNo,
-        category.id,
-        title,
-        description,
-        coord.lng,
-        coord.lat,
-        accuracyM,
-        priority,
-        status,
-        createdAt,
-      ]);
+        RETURNING id;`,
+        [
+          ticketNo,
+          category.id,
+          title,
+          description,
+          coord.lng,
+          coord.lat,
+          accuracyM,
+          priority,
+          status,
+          complaintSkpdId,
+          createdAt,
+          updatedAt,
+        ]
+      );
 
       const complaintId = insertedRows[0].id;
 
-      // 5. Simpan foto placeholder ke direktori uploads
+      // 5. Simpan foto aduan awal ke UPLOAD_DIR/complaints/<id>
       const complaintDir = path.join(config.uploadDir, 'complaints', complaintId);
       fs.mkdirSync(complaintDir, { recursive: true });
 
@@ -397,58 +509,124 @@ async function seedDemo(customClient = null) {
       fs.writeFileSync(path.join(complaintDir, mainFileName), catPhoto.mainBuffer);
       fs.writeFileSync(path.join(complaintDir, thumbFileName), catPhoto.thumbBuffer);
 
-      const photoUrl = `/uploads/complaints/${complaintId}/${mainFileName}`;
       await client.query(
         `INSERT INTO complaint_photos (complaint_id, photo_url, caption, created_at)
          VALUES ($1, $2, $3, $4);`,
-        [complaintId, photoUrl, `Foto Simulasi - ${category.name}`, createdAt]
+        [
+          complaintId,
+          `/uploads/complaints/${complaintId}/${mainFileName}`,
+          `Foto Simulasi - ${category.name}`,
+          createdAt,
+        ]
       );
 
-      // 6. Buat riwayat status (status_history) yang konsisten
-      const t0 = createdAt;
-      const t1 = new Date(Math.min(now, t0.getTime() + 2 * 3600000));
-      const t2 = new Date(Math.min(now, t1.getTime() + 6 * 3600000));
-      const t3 = new Date(Math.min(now, t2.getTime() + 18 * 3600000));
+      // 6. Buat dispositions, sla_tracking, dan resolution_evidence bila relevan
+      const opId = operatorUser ? operatorUser.id : null;
+      const skpdOfficerId = mappedSkpdId ? skpdUserBySkpdId[mappedSkpdId] || null : null;
 
-      // Entri status awal selalu 'baru'
-      await client.query(
-        `INSERT INTO status_history (complaint_id, status, note, created_at)
-         VALUES ($1, 'baru', 'Aduan berhasil dibuat oleh warga dan masuk ke antrean triase operator.', $2);`,
-        [complaintId, t0]
-      );
-
-      if (status === 'diverifikasi' || status === 'diproses' || status === 'selesai') {
+      if (isDisposedOrLater && mappedSkpdId) {
         await client.query(
-          `INSERT INTO status_history (complaint_id, status, note, created_at)
-           VALUES ($1, 'diverifikasi', 'Aduan telah diverifikasi oleh operator dan siap didisposisikan ke dinas terkait.', $2);`,
-          [complaintId, t1]
+          `INSERT INTO dispositions (complaint_id, skpd_id, operator_id, note, disposed_at)
+           VALUES ($1, $2, $3, $4, $5);`,
+          [
+            complaintId,
+            mappedSkpdId,
+            opId,
+            'Disposisi simulasi demo berdasarkan pemetaan kategori.',
+            disposedAt,
+          ]
+        );
+
+        const breachedAt = slaMode === 'overdue' ? new Date(dueAt.getTime() + 15 * 60000) : null;
+        await client.query(
+          `INSERT INTO sla_tracking (complaint_id, due_at, breached_at, completed_at)
+           VALUES ($1, $2, $3, $4);`,
+          [complaintId, dueAt, breachedAt, completedAt]
         );
       }
 
-      if (status === 'diproses' || status === 'selesai') {
+      if (status === 'selesai') {
+        const evidenceCount = (i % 2) + 1; // 1 sampai 2 bukti penyelesaian
+        const evidenceDir = path.join(config.uploadDir, 'evidence', complaintId);
+        fs.mkdirSync(evidenceDir, { recursive: true });
+
+        for (let eIdx = 1; eIdx <= evidenceCount; eIdx++) {
+          const evUuid = crypto.randomUUID();
+          const evMainName = `${evUuid}.jpg`;
+          const evThumbName = `${evUuid}_thumb.jpg`;
+
+          fs.writeFileSync(path.join(evidenceDir, evMainName), evidencePhoto.mainBuffer);
+          fs.writeFileSync(path.join(evidenceDir, evThumbName), evidencePhoto.thumbBuffer);
+
+          await client.query(
+            `INSERT INTO resolution_evidence (complaint_id, uploaded_by, photo_url, thumb_url, note, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6);`,
+            [
+              complaintId,
+              skpdOfficerId,
+              `/uploads/evidence/${complaintId}/${evMainName}`,
+              `/uploads/evidence/${complaintId}/${evThumbName}`,
+              `Bukti penyelesaian penanganan lapangan #${eIdx}`,
+              new Date(completedAt.getTime() - 15 * 60000),
+            ]
+          );
+        }
+      }
+
+      // 7. Riwayat status berurutan dan logis
+      await client.query(
+        `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+         VALUES ($1, 'baru', NULL, 'Aduan berhasil dibuat oleh warga dan masuk antrean triase.', $2);`,
+        [complaintId, createdAt]
+      );
+
+      if (['diverifikasi', 'didisposisi', 'diterima', 'diproses', 'selesai'].includes(status)) {
         await client.query(
-          `INSERT INTO status_history (complaint_id, status, note, created_at)
-           VALUES ($1, 'diproses', 'Petugas dinas terkait menerima laporan dan sedang melakukan penanganan fisik di lapangan.', $2);`,
-          [complaintId, t2]
+          `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+           VALUES ($1, 'diverifikasi', $2, 'Aduan telah diverifikasi oleh operator.', $3);`,
+          [complaintId, opId, verifiedAt]
+        );
+      }
+
+      if (isDisposedOrLater) {
+        await client.query(
+          `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+           VALUES ($1, 'didisposisi', $2, 'Aduan didisposisikan ke SKPD berwenang.', $3);`,
+          [complaintId, opId, disposedAt]
+        );
+      }
+
+      if (['diterima', 'diproses', 'selesai'].includes(status)) {
+        await client.query(
+          `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+           VALUES ($1, 'diterima', $2, 'Tugas diterima oleh petugas SKPD.', $3);`,
+          [complaintId, skpdOfficerId, receivedAt]
+        );
+      }
+
+      if (['diproses', 'selesai'].includes(status)) {
+        await client.query(
+          `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+           VALUES ($1, 'diproses', $2, 'Petugas SKPD sedang melakukan penanganan di lapangan.', $3);`,
+          [complaintId, skpdOfficerId, processedAt]
         );
       }
 
       if (status === 'selesai') {
         await client.query(
-          `INSERT INTO status_history (complaint_id, status, note, created_at)
-           VALUES ($1, 'selesai', 'Laporan telah berhasil ditangani dan diselesaikan secara tuntas oleh petugas.', $2);`,
-          [complaintId, t3]
+          `INSERT INTO status_history (complaint_id, status, changed_by, note, created_at)
+           VALUES ($1, 'selesai', $2, 'Penanganan selesai dan foto bukti telah diunggah.', $3);`,
+          [complaintId, skpdOfficerId, completedAt]
         );
       }
     }
 
     await client.query('COMMIT');
-    console.log('=== [DEMO SEEDER] Berhasil menyisipkan 60 aduan simulasi demo MVP! ===');
-    console.log('   - 42 Aduan berstatus "baru" (70%)');
-    console.log('   -  6 Aduan berstatus "diverifikasi" (10%)');
-    console.log('   -  6 Aduan berstatus "diproses" (10%)');
-    console.log('   -  6 Aduan berstatus "selesai" (10%)');
-    console.log('   - Tersebar merata di 8 kecamatan dengan foto Sharp lokal.');
+    console.log('=== [SEED DEMO] Berhasil menyisipkan 60 aduan simulasi demo MVP! ===');
+    console.log('   - 12 aduan baru / diverifikasi (20%)');
+    console.log('   - 12 aduan didisposisi / diterima (20%, termasuk pelanggaran SLA aktif)');
+    console.log('   - 15 aduan diproses (25%, termasuk pelanggaran SLA aktif)');
+    console.log('   - 21 aduan selesai (35%: 17 tepat waktu, 4 terlambat, masing-masing 1-2 bukti)');
   } catch (error) {
     await client.query('ROLLBACK');
     console.error('Fatal error saat seeding data demo:', error.message);

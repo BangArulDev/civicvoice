@@ -68,6 +68,8 @@ const config = {
     max: parseInt(process.env.RATE_LIMIT_MAX, 10) || 1000, // Batas umum
     authMax: 10, // Maksimal 10 percobaan per 15 menit untuk register & login
     complaintMax: 5, // Maksimal 5 aduan per jam
+    publicWindowMs: 60 * 1000, // 1 menit
+    publicMax: parseInt(process.env.PUBLIC_RATE_LIMIT, 10) || 300, // Maksimal 300 req/menit per IP
   },
 };
 

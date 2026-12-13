@@ -31,6 +31,29 @@ export function formatDateTimeId(isoString) {
   });
 }
 
+export function formatDurationHoursId(hoursValue) {
+  if (hoursValue === null || hoursValue === undefined || Number.isNaN(Number(hoursValue))) {
+    return '0 jam';
+  }
+  const totalHours = Math.max(0, Number(hoursValue));
+  if (totalHours === 0) return '0 jam';
+
+  const days = Math.floor(totalHours / 24);
+  const remainingHours = Math.round(totalHours % 24);
+
+  if (days > 0 && remainingHours > 0) {
+    return `${days} hari ${remainingHours} jam`;
+  }
+  if (days > 0) {
+    return `${days} hari`;
+  }
+  if (totalHours < 1) {
+    const mins = Math.max(1, Math.round(totalHours * 60));
+    return `${mins} menit`;
+  }
+  return `${Number(totalHours.toFixed(1))} jam`;
+}
+
 export function formatRelativeTimeId(isoString, referenceNowMs) {
   if (!isoString) return '-';
   const targetMs = new Date(isoString).getTime();
