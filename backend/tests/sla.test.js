@@ -102,7 +102,7 @@ describe('M3 SLA, Progress Status, Evidence & Scheduler Integration Tests', () =
       roleMap[r.name] = r.id;
     });
 
-    const passHash = await bcrypt.hash('Password123!', 12);
+    const passHash = await bcrypt.hash('Password123!', 4);
 
     const emails = {
       warga: `warga_sla_${timestamp}@example.com`,
@@ -140,7 +140,7 @@ describe('M3 SLA, Progress Status, Evidence & Scheduler Integration Tests', () =
     operatorToken = await login(emails.operator);
     dpuToken = await login(emails.dpu);
     dlhToken = await login(emails.dlh);
-  });
+  }, 30000);
 
   afterAll(async () => {
     const complaintIds = [

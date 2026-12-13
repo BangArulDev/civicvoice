@@ -22,6 +22,7 @@ function SkpdTasksContent() {
   const [limit] = useState(10);
   const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState('');
+  const [fetchedAtMs, setFetchedAtMs] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -44,6 +45,7 @@ function SkpdTasksContent() {
       const res = await apiFetch(buildTasksEndpoint());
       setTasks(res.data || []);
       setTotal(res.total || 0);
+      setFetchedAtMs(Date.now());
     } catch (err) {
       setErrorMessage(formatApiErrorMessage(err, 'Gagal memuat daftar tugas SKPD.'));
     } finally {
@@ -58,6 +60,7 @@ function SkpdTasksContent() {
         if (!active) return;
         setTasks(res.data || []);
         setTotal(res.total || 0);
+        setFetchedAtMs(Date.now());
         setErrorMessage('');
       })
       .catch((err) => {
@@ -189,6 +192,7 @@ function SkpdTasksContent() {
                           <SlaCountdown
                             remainingSeconds={item.remainingSeconds}
                             dueAt={item.dueAt}
+                            fetchedAtMs={fetchedAtMs}
                           />
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -239,6 +243,7 @@ function SkpdTasksContent() {
                     <SlaCountdown
                       remainingSeconds={item.remainingSeconds}
                       dueAt={item.dueAt}
+                      fetchedAtMs={fetchedAtMs}
                     />
                   </div>
 

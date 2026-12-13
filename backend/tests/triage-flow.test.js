@@ -120,7 +120,7 @@ describe('M2 Triage, Disposition & SLA Integration Tests', () => {
       roleMap[r.name] = r.id;
     });
 
-    const passHash = await bcrypt.hash('Password123!', 12);
+    const passHash = await bcrypt.hash('Password123!', 4);
 
     const wargaEmail = `warga_flow_${timestamp}@example.com`;
     const opEmail = `op_flow_${timestamp}@civicvoice.grobo.go.id`;
@@ -176,7 +176,7 @@ describe('M2 Triage, Disposition & SLA Integration Tests', () => {
     dpuToken = await login(dpuEmail);
     dlhToken = await login(dlhEmail);
     orphanSkpdToken = await login(orphanEmail);
-  });
+  }, 30000);
 
   afterAll(async () => {
     for (const dir of createdComplaintDirs) {

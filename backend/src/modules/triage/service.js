@@ -29,6 +29,11 @@ function formatTriageItem(row) {
     thumbnailUrl,
     suggestedSkpdId: row.suggested_skpd_id || null,
     suggestedSkpdName: row.suggested_skpd_name || null,
+    dueAt: toIsoString(row.due_at),
+    remainingSeconds:
+      row.remaining_seconds !== null && row.remaining_seconds !== undefined
+        ? parseInt(row.remaining_seconds, 10)
+        : null,
     createdAt: toIsoString(row.created_at),
   };
 }

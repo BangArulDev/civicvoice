@@ -1,11 +1,14 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
 import ComplaintDetailView from '@/components/ComplaintDetailView';
 import ReasonDialog from '@/components/ReasonDialog';
+import SlaPanel from '@/components/SlaPanel';
+import SkpdProgressPanel from '@/components/SkpdProgressPanel';
+import EvidenceSection from '@/components/EvidenceSection';
 import { apiFetch } from '@/lib/api';
 import { formatApiErrorMessage } from '@/lib/complaintHelpers';
 
@@ -32,6 +35,7 @@ function SkpdTaskDetailContent() {
 
   const [complaint, setComplaint] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [slaRefreshKey, setSlaRefreshKey] = useState(0);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,6 +43,24 @@ function SkpdTaskDetailContent() {
 
   const [errorMessage, setErrorMessage] = useState('');
   const [actionError, setActionError] = useState('');
+
+  const reloadDetail = useCallback(async () => {
+    if (!complaintId) return;
+    try {
+      const [detailRes, catRes] = await Promise.all([
+        apiFetch(`/complaints/${complaintId}`),
+        apiFetch('/categories'),
+      ]);
+      setComplaint(detailRes);
+      setCategories(catRes.data || []);
+      setErrorMessage('');
+      setSlaRefreshKey((prev) => prev + 1);
+    } catch (err) {
+      setErrorMessage(formatApiErrorMessage(err, 'Gagal memuat detail tugas aduan.'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [complaintId]);
 
   useEffect(() => {
     if (!complaintId) return undefined;
@@ -91,7 +113,7 @@ function SkpdTaskDetailContent() {
     categories.find((c) => c.id === complaint?.categoryId)?.name ||
     (complaint ? `Kategori #${complaint.categoryId}` : '');
 
-  const canReturn = complaint && ['didisposisi', 'diterima'].includes(complaint.status);
+  const evidenceList = complaint?.evidence || [];
 
   return (
     <div className="flex-1 max-w-6xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-5">
@@ -122,28 +144,23 @@ function SkpdTaskDetailContent() {
           )}
 
           <ComplaintDetailView complaint={complaint} categoryName={categoryName}>
-            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div>
-                <h2 className="text-sm font-bold text-gray-900">Tindakan Petugas SKPD</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Jika aduan ini bukan kewenangan dinas Anda, kembalikan ke antrean operator beserta alasannya.
-                </p>
-              </div>
+            <SlaPanel complaintId={complaint.id} refreshKey={slaRefreshKey} />
 
-              <div className="flex flex-wrap items-center gap-3">
-                {/* TODO: Langkah 10 - Tambahkan tombol ubah status progres (diterima, diproses, selesai) dan unggah foto bukti */}
-                {canReturn && (
-                  <button
-                    type="button"
-                    onClick={() => setIsReturnDialogOpen(true)}
-                    disabled={isSubmitting}
-                    className="px-4 py-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition disabled:opacity-50"
-                  >
-                    Kembalikan ke Operator
-                  </button>
-                )}
-              </div>
-            </div>
+            <SkpdProgressPanel
+              complaint={complaint}
+              hasEvidence={evidenceList.length > 0}
+              onUpdated={reloadDetail}
+              onOpenReturn={() => setIsReturnDialogOpen(true)}
+              isBusyExternally={isSubmitting}
+            />
+
+            <EvidenceSection
+              complaintId={complaint.id}
+              evidence={evidenceList}
+              status={complaint.status}
+              canUpload={true}
+              onUploaded={reloadDetail}
+            />
           </ComplaintDetailView>
 
           <ReasonDialog

@@ -33,9 +33,12 @@ async function getTriageQueue({ page = 1, limit = 20 }) {
       cp.photo_url AS first_photo_url,
       cskpd.skpd_id AS suggested_skpd_id,
       s.name AS suggested_skpd_name,
+      sla.due_at,
+      EXTRACT(EPOCH FROM (sla.due_at - now()))::integer AS remaining_seconds,
       c.created_at
     FROM complaints c
     JOIN categories cat ON c.category_id = cat.id
+    LEFT JOIN sla_tracking sla ON c.id = sla.complaint_id
     LEFT JOIN LATERAL (
       SELECT skpd_id
       FROM category_skpd

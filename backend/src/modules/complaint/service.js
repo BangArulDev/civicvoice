@@ -255,7 +255,18 @@ async function trackComplaint(ticketNo) {
   if (!result) {
     throw notFound(`Aduan dengan nomor tiket '${ticketNo}' tidak ditemukan`);
   }
-  return result;
+
+  let evidence = [];
+  if (result.status === 'selesai') {
+    evidence = await slaService.getEvidenceByComplaintId(result.id);
+  }
+
+  return {
+    ticketNo: result.ticketNo,
+    status: result.status,
+    history: result.history,
+    evidence,
+  };
 }
 
 async function getComplaintById(id, user) {

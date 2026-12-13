@@ -6,6 +6,8 @@ import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
 import ComplaintDetailView from '@/components/ComplaintDetailView';
 import ReasonDialog from '@/components/ReasonDialog';
+import SlaPanel from '@/components/SlaPanel';
+import EvidenceSection from '@/components/EvidenceSection';
 import { apiFetch } from '@/lib/api';
 import { formatApiErrorMessage, formatDateTimeId } from '@/lib/complaintHelpers';
 
@@ -41,6 +43,7 @@ function OperatorComplaintDetailContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
+  const [slaRefreshKey, setSlaRefreshKey] = useState(0);
 
   const [errorMessage, setErrorMessage] = useState('');
   const [actionError, setActionError] = useState('');
@@ -184,6 +187,7 @@ function OperatorComplaintDetailContent() {
       setDispositionNote('');
       setDispositionDueAt(res.dueAt || '');
       setSuccessMessage('Aduan berhasil didisposisikan ke SKPD tujuan.');
+      setSlaRefreshKey((prev) => prev + 1);
       await fetchDetail();
     } catch (err) {
       setActionError(formatApiErrorMessage(err, 'Gagal mendisposisikan aduan.'));
@@ -237,6 +241,17 @@ function OperatorComplaintDetailContent() {
           )}
 
           <ComplaintDetailView complaint={complaint} categoryName={categoryName}>
+            <SlaPanel complaintId={complaint.id} refreshKey={slaRefreshKey} />
+
+            {complaint.evidence && complaint.evidence.length > 0 && (
+              <EvidenceSection
+                complaintId={complaint.id}
+                evidence={complaint.evidence}
+                status={complaint.status}
+                canUpload={false}
+              />
+            )}
+
             {/* Panel Aksi Status 'baru' */}
             {complaint.status === 'baru' && (
               <div className="bg-white rounded-xl border border-blue-200 shadow-sm p-5 sm:p-6 space-y-4">

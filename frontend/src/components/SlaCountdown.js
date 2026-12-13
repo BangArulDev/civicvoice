@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useSharedNowMs } from '@/lib/useSharedTicker';
 
 function formatDuration(totalSeconds) {
   const abs = Math.abs(Math.floor(totalSeconds));
@@ -18,25 +18,8 @@ function formatDuration(totalSeconds) {
   return `${minutes}m ${seconds}d`;
 }
 
-export default function SlaCountdown({ remainingSeconds, dueAt }) {
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [prevRemaining, setPrevRemaining] = useState(remainingSeconds);
-
-  if (remainingSeconds !== prevRemaining) {
-    setPrevRemaining(remainingSeconds);
-    setElapsedSeconds(0);
-  }
-
-  useEffect(() => {
-    if (remainingSeconds === null || remainingSeconds === undefined) return undefined;
-
-    const startedAt = Date.now();
-    const timer = setInterval(() => {
-      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [remainingSeconds]);
+export default function SlaCountdown({ remainingSeconds, dueAt, fetchedAtMs }) {
+  const nowMs = useSharedNowMs();
 
   if (remainingSeconds === null || remainingSeconds === undefined) {
     return (
@@ -46,7 +29,19 @@ export default function SlaCountdown({ remainingSeconds, dueAt }) {
     );
   }
 
-  const secondsLeft = remainingSeconds - elapsedSeconds;
+  let secondsLeft = remainingSeconds;
+  if (nowMs > 0) {
+    if (fetchedAtMs) {
+      const elapsedSeconds = Math.max(0, Math.floor((nowMs - fetchedAtMs) / 1000));
+      secondsLeft = remainingSeconds - elapsedSeconds;
+    } else if (dueAt) {
+      const dueMs = new Date(dueAt).getTime();
+      if (!Number.isNaN(dueMs)) {
+        secondsLeft = Math.floor((dueMs - nowMs) / 1000);
+      }
+    }
+  }
+
   const dueTitle = dueAt
     ? `Tenggat: ${new Date(dueAt).toLocaleString('id-ID')}`
     : undefined;

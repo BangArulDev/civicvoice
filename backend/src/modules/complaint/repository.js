@@ -281,6 +281,7 @@ async function findComplaintByTicketNo(ticketNo) {
   const { rows: historyRows } = await pool.query(historyQuery, [complaint.id]);
 
   return {
+    id: complaint.id,
     ticketNo: complaint.ticket_no,
     status: complaint.status,
     history: historyRows.map((h) => ({

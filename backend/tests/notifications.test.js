@@ -87,7 +87,7 @@ describe('Notifications & Triage/Anonymous Notification Integration Tests', () =
       roleMap[r.name] = r.id;
     });
 
-    const passHash = await bcrypt.hash('Password123!', 12);
+    const passHash = await bcrypt.hash('Password123!', 4);
 
     const emails = {
       warga1: `warga1_notif_${timestamp}@example.com`,
@@ -123,7 +123,7 @@ describe('Notifications & Triage/Anonymous Notification Integration Tests', () =
     warga2Token = await login(emails.warga2);
     operatorToken = await login(emails.operator);
     dpuToken = await login(emails.dpu);
-  });
+  }, 30000);
 
   afterAll(async () => {
     const complaintIds = [wargaComplaintId, anonComplaintId].filter(Boolean);

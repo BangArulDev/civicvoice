@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user, role, logout } = useAuth();
@@ -118,6 +119,7 @@ export default function Navbar() {
             {/* User State */}
             {user ? (
               <div className="flex items-center pl-3 border-l border-gray-200 gap-3">
+                <NotificationBell />
                 <div className="text-right">
                   <p className="text-xs font-semibold text-gray-900 leading-tight">
                     {user.fullName || user.email}
@@ -152,8 +154,9 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Hamburger Button */}
-          <div className="flex items-center md:hidden">
+          {/* Mobile Bell + Hamburger Button */}
+          <div className="flex items-center gap-1 md:hidden">
+            {user && <NotificationBell />}
             <button
               type="button"
               onClick={toggleMenu}

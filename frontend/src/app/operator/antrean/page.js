@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
 import StatusBadge from '@/components/StatusBadge';
+import SlaCountdown from '@/components/SlaCountdown';
 import { apiFetch } from '@/lib/api';
 
 export default function AntreanOperatorPage() {
@@ -19,6 +20,7 @@ function AntreanOperatorList() {
   const [page, setPage] = useState(1);
   const [limit] = useState(10);
   const [total, setTotal] = useState(0);
+  const [fetchedAtMs, setFetchedAtMs] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -32,6 +34,7 @@ function AntreanOperatorList() {
       const res = await apiFetch(`/triage/queue?page=${page}&limit=${limit}`);
       setQueue(res.data || []);
       setTotal(res.total || 0);
+      setFetchedAtMs(Date.now());
       setErrorMessage('');
     } catch (err) {
       setErrorMessage(err.message || 'Gagal memuat antrean triase.');
@@ -53,6 +56,7 @@ function AntreanOperatorList() {
         if (!active) return;
         setQueue(res.data || []);
         setTotal(res.total || 0);
+        setFetchedAtMs(Date.now());
         setErrorMessage('');
       })
       .catch((err) => {
@@ -140,6 +144,7 @@ function AntreanOperatorList() {
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Prioritas</th>
                     <th className="py-3 px-4">SKPD Usulan</th>
+                    <th className="py-3 px-4">SLA</th>
                     <th className="py-3 px-4">Waktu Masuk</th>
                     <th className="py-3 px-4 text-right">Aksi</th>
                   </tr>
@@ -206,6 +211,13 @@ function AntreanOperatorList() {
                           {item.suggestedSkpdName || (
                             <span className="text-gray-400 italic">Belum Dipetakan</span>
                           )}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <SlaCountdown
+                            remainingSeconds={item.remainingSeconds ?? null}
+                            dueAt={item.dueAt ?? null}
+                            fetchedAtMs={fetchedAtMs}
+                          />
                         </td>
                         <td className="py-2.5 px-4 text-gray-500 whitespace-nowrap">{dateStr}</td>
                         <td className="py-2.5 px-4 text-right whitespace-nowrap">
@@ -289,6 +301,13 @@ function AntreanOperatorList() {
                       <span className={`px-2 py-0.5 rounded text-[10px] border ${prio.classes}`}>
                         {prio.label}
                       </span>
+                      {item.dueAt && (
+                        <SlaCountdown
+                          remainingSeconds={item.remainingSeconds ?? null}
+                          dueAt={item.dueAt ?? null}
+                          fetchedAtMs={fetchedAtMs}
+                        />
+                      )}
                       <span>{dateStr}</span>
                     </div>
                   </div>
