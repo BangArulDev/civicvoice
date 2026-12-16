@@ -11,6 +11,33 @@ const nextConfig = {
       },
     },
   },
+  async headers() {
+    // Catatan: CSP belum dipasang karena perlu penyesuaian dengan server tile OpenStreetMap,
+    // aset ikon Leaflet, dan host unggahan backend; HSTS hanya berlaku untuk HTTPS di produksi.
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "X-Frame-Options",
+            value: "DENY",
+          },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "geolocation=(self), camera=(), microphone=()",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

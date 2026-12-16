@@ -3,10 +3,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
-import StatusBadge from '@/components/StatusBadge';
 import SlaCountdown from '@/components/SlaCountdown';
 import { apiFetch } from '@/lib/api';
-import { PRIORITY_LABELS, formatApiErrorMessage } from '@/lib/complaintHelpers';
+import { formatApiErrorMessage } from '@/lib/complaintHelpers';
+import { Button, Badge, StatusBadge, Table, buttonClasses } from '@/components/ui';
+
+const PRIORITY_BADGES = {
+  1: { label: 'Rendah', tone: 'neutral' },
+  2: { label: 'Sedang', tone: 'amber' },
+  3: { label: 'Tinggi', tone: 'red' },
+};
 
 export default function SkpdTasksPage() {
   return (
@@ -54,96 +60,119 @@ function SkpdTasksContent() {
   };
 
   useEffect(() => {
-    let active = true;
-    apiFetch(buildTasksEndpoint())
+    const controller = new AbortController();
+    apiFetch(buildTasksEndpoint(), { signal: controller.signal })
       .then((res) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setTasks(res.data || []);
         setTotal(res.total || 0);
         setFetchedAtMs(Date.now());
         setErrorMessage('');
       })
       .catch((err) => {
-        if (!active) return;
+        if (err.name === 'AbortError' || controller.signal.aborted) return;
         setErrorMessage(formatApiErrorMessage(err, 'Gagal memuat daftar tugas SKPD.'));
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       });
 
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [buildTasksEndpoint]);
 
   const handleFilterChange = (e) => {
+    setIsLoading(true);
     setStatusFilter(e.target.value);
     setPage(1);
   };
 
   const totalPages = Math.ceil(total / limit) || 1;
 
+  const columns = [
+    { key: 'ticketNo', label: 'Nomor Tiket' },
+    { key: 'title', label: 'Judul Aduan' },
+    { key: 'priority', label: 'Prioritas' },
+    { key: 'status', label: 'Status' },
+    { key: 'sla', label: 'Sisa Waktu SLA' },
+    { key: 'actions', label: 'Aksi', align: 'right' },
+  ];
+
   return (
-    <div className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8">
-      {/* Header & Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+    <div className="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
               Daftar Tugas SKPD
             </h1>
-            <span className="text-xs bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">
-              {total} Tugas
-            </span>
+            <Badge tone="purple">{total} Tugas</Badge>
           </div>
-          <p className="text-xs sm:text-sm text-gray-500 mt-1">
+          <p className="text-xs sm:text-sm text-gray-600 mt-1">
             Aduan yang sedang didisposisikan ke dinas Anda beserta batas waktu penanganan (SLA 72 jam)
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={statusFilter}
-            onChange={handleFilterChange}
-            aria-label="Filter status tugas"
-            className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          >
-            <option value="">Semua Status</option>
-            <option value="didisposisi">Didisposisi</option>
-            <option value="diterima">Diterima</option>
-            <option value="diproses">Diproses</option>
-            <option value="selesai">Selesai</option>
-          </select>
+        <div className="flex flex-wrap items-end gap-2">
+          <div>
+            <label htmlFor="skpd-status-filter" className="sr-only">
+              Filter status tugas
+            </label>
+            <select
+              id="skpd-status-filter"
+              value={statusFilter}
+              onChange={handleFilterChange}
+              aria-label="Filter status tugas"
+              className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-medium text-gray-800 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700"
+            >
+              <option value="">Semua Status</option>
+              <option value="didisposisi">Didisposisi</option>
+              <option value="diterima">Diterima</option>
+              <option value="diproses">Diproses</option>
+              <option value="selesai">Selesai</option>
+            </select>
+          </div>
 
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             onClick={fetchTasks}
-            disabled={isLoading}
-            className="px-3.5 py-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg shadow-sm transition disabled:opacity-50"
+            isLoading={isLoading}
+            loadingText="Memproses…"
           >
-            {isLoading ? 'Menyegarkan...' : 'Segarkan'}
-          </button>
+            Segarkan
+          </Button>
         </div>
       </div>
 
+      <div role="status" aria-live="polite" className="sr-only">
+        {!isLoading && `Menampilkan ${tasks.length} dari total ${total} tugas SKPD.`}
+      </div>
+
       {errorMessage && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+        <div role="alert" aria-live="polite" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
           {errorMessage}
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm text-gray-500">Memuat daftar tugas SKPD...</p>
+        <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+          <div
+            aria-hidden="true"
+            className="w-8 h-8 border-4 border-emerald-700 border-t-transparent rounded-full animate-spin mx-auto mb-3"
+          />
+          <p className="text-xs sm:text-sm text-gray-600">Memuat daftar tugas SKPD...</p>
         </div>
       ) : tasks.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-xl mb-3">
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 bg-emerald-100 text-emerald-800 rounded-full flex items-center justify-center mx-auto text-xl mb-3"
+          >
             ✓
           </div>
-          <h3 className="text-base font-bold text-gray-800 mb-1">Belum Ada Tugas</h3>
-          <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto">
+          <h2 className="text-base font-bold text-gray-900 mb-1">Belum Ada Tugas</h2>
+          <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto">
             {statusFilter
               ? `Tidak ada tugas SKPD dengan status "${statusFilter}" saat ini.`
               : 'Belum ada aduan yang didisposisikan ke dinas Anda saat ini.'}
@@ -151,95 +180,72 @@ function SkpdTasksContent() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Tampilan Desktop: Tabel */}
-          <div className="hidden lg:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase tracking-wider font-semibold">
-                  <tr>
-                    <th className="py-3 px-4">Nomor Tiket</th>
-                    <th className="py-3 px-4">Judul Aduan</th>
-                    <th className="py-3 px-4">Prioritas</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Sisa Waktu SLA</th>
-                    <th className="py-3 px-4 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {tasks.map((item) => {
-                    const prio = PRIORITY_LABELS[item.priority] || {
-                      label: item.priority,
-                      classes: 'text-gray-700 bg-gray-100 border-gray-200',
-                    };
-
-                    return (
-                      <tr key={item.id} className="hover:bg-gray-50/75 transition">
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-800 whitespace-nowrap">
-                          {item.ticketNo}
-                        </td>
-                        <td className="py-3 px-4 max-w-md font-semibold text-gray-900 truncate">
-                          {item.title}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[11px] border ${prio.classes}`}>
-                            {prio.label}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <StatusBadge status={item.status} />
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <SlaCountdown
-                            remainingSeconds={item.remainingSeconds}
-                            dueAt={item.dueAt}
-                            fetchedAtMs={fetchedAtMs}
-                          />
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <Link
-                            href={`/skpd/tugas/${item.id}`}
-                            className="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition"
-                          >
-                            Detail
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Tampilan Layar Kecil: Kartu */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-3">
-            {tasks.map((item) => {
-              const prio = PRIORITY_LABELS[item.priority] || {
-                label: item.priority,
-                classes: 'text-gray-700 bg-gray-100 border-gray-200',
+          <Table
+            caption="Daftar tugas SKPD yang aktif"
+            columns={columns}
+            rows={tasks}
+            renderRow={(item) => {
+              const prio = PRIORITY_BADGES[item.priority] || {
+                label: String(item.priority),
+                tone: 'neutral',
               };
-
               return (
-                <div
+                <tr key={item.id} className="hover:bg-gray-50 transition">
+                  <td className="py-3 px-4 font-mono font-bold text-emerald-900 whitespace-nowrap">
+                    {item.ticketNo}
+                  </td>
+                  <td className="py-3 px-4 max-w-md font-semibold text-gray-900 truncate">
+                    {item.title}
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <Badge tone={prio.tone}>{prio.label}</Badge>
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <StatusBadge status={item.status} />
+                  </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <SlaCountdown
+                      remainingSeconds={item.remainingSeconds}
+                      dueAt={item.dueAt}
+                      fetchedAtMs={fetchedAtMs}
+                    />
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <Link
+                      href={`/skpd/tugas/${item.id}`}
+                      aria-label={`Detail aduan ${item.ticketNo}`}
+                      className={buttonClasses({ variant: 'primary', size: 'sm' })}
+                    >
+                      Detail
+                    </Link>
+                  </td>
+                </tr>
+              );
+            }}
+            mobileCardRender={(item) => {
+              const prio = PRIORITY_BADGES[item.priority] || {
+                label: String(item.priority),
+                tone: 'neutral',
+              };
+              return (
+                <article
                   key={item.id}
                   className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-emerald-800">
+                      <span className="font-mono text-xs font-bold text-emerald-900">
                         {item.ticketNo}
                       </span>
                       <StatusBadge status={item.status} />
                     </div>
-                    <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">
+                    <h2 className="text-sm font-bold text-gray-900 leading-snug line-clamp-2">
                       {item.title}
-                    </h3>
+                    </h2>
                   </div>
 
                   <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className={`px-2 py-0.5 rounded text-[11px] border ${prio.classes}`}>
-                      {prio.label}
-                    </span>
+                    <Badge tone={prio.tone}>{prio.label}</Badge>
                     <SlaCountdown
                       remainingSeconds={item.remainingSeconds}
                       dueAt={item.dueAt}
@@ -249,41 +255,43 @@ function SkpdTasksContent() {
 
                   <Link
                     href={`/skpd/tugas/${item.id}`}
-                    className="w-full text-center px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition"
+                    aria-label={`Detail tugas ${item.ticketNo}`}
+                    className={buttonClasses({ variant: 'primary', size: 'sm', fullWidth: true })}
                   >
                     Detail Tugas
                   </Link>
-                </div>
+                </article>
               );
-            })}
-          </div>
+            }}
+          />
 
-          {/* Kontrol Paginasi */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-2 text-xs text-gray-600">
-              <button
+            <nav aria-label="Paginasi daftar tugas" className="flex items-center justify-between pt-2 text-xs text-gray-700">
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 &larr; Sebelumnya
-              </button>
+              </Button>
 
               <span>
                 Halaman <span className="font-bold text-gray-900">{page}</span> dari{' '}
                 <span className="font-bold text-gray-900">{totalPages}</span> ({total} tugas)
               </span>
 
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Selanjutnya &rarr;
-              </button>
-            </div>
+              </Button>
+            </nav>
           )}
         </div>
       )}

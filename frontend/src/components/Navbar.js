@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import NotificationBell from './NotificationBell';
+import { Button, buttonClasses } from './ui/Button';
 
 export default function Navbar() {
   const { user, role, logout } = useAuth();
@@ -16,22 +17,66 @@ export default function Navbar() {
 
   const isActive = (path) => pathname === path;
 
+  const navLinks = [];
+
+  if (role === 'admin') {
+    navLinks.push(
+      { href: '/operator/antrean', label: 'Antrean Operator', active: pathname?.startsWith('/operator') },
+      { href: '/admin/pengguna', label: 'Pengguna', active: pathname?.startsWith('/admin/pengguna') },
+      { href: '/admin/audit', label: 'Audit Log', active: pathname?.startsWith('/admin/audit') },
+      { href: '/transparansi', label: 'Transparansi', active: pathname?.startsWith('/transparansi') }
+    );
+  } else {
+    navLinks.push({ href: '/', label: 'Beranda', active: isActive('/') });
+
+    if (role === 'warga') {
+      navLinks.push(
+        { href: '/aduan/baru', label: 'Buat Aduan', active: isActive('/aduan/baru') },
+        { href: '/aduan-saya', label: 'Aduan Saya', active: isActive('/aduan-saya') }
+      );
+    }
+
+    if (role === 'operator') {
+      navLinks.push({
+        href: '/operator/antrean',
+        label: 'Antrean Operator',
+        active: pathname?.startsWith('/operator'),
+      });
+    }
+
+    if (role === 'skpd') {
+      navLinks.push({
+        href: '/skpd/tugas',
+        label: 'Tugas Saya',
+        active: pathname?.startsWith('/skpd/tugas'),
+      });
+    }
+
+    navLinks.push(
+      { href: '/lacak', label: 'Lacak Aduan', active: isActive('/lacak') },
+      { href: '/transparansi', label: 'Transparansi', active: pathname?.startsWith('/transparansi') }
+    );
+  }
+
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <nav aria-label="Navigasi utama" className="bg-white border-b border-gray-200 sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           {/* Logo & Brand */}
           <div className="flex items-center">
             <Link
-              href="/"
+              href={role === 'admin' ? '/admin/pengguna' : '/'}
               onClick={closeMenu}
-              className="flex items-center gap-2 font-bold text-xl text-emerald-700 tracking-tight"
+              className="flex items-center gap-2 font-bold text-xl text-emerald-800 tracking-tight min-h-[44px]"
             >
-              <span className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black text-lg shadow-sm">
+              <span
+                aria-hidden="true"
+                className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-black text-lg shadow-sm"
+              >
                 CV
               </span>
               <span>CivicVoice</span>
-              <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full hidden sm:inline-block">
+              <span className="text-xs bg-emerald-100 text-emerald-900 font-semibold px-2 py-0.5 rounded-full hidden sm:inline-block border border-emerald-200">
                 Grobogan
               </span>
             </Link>
@@ -39,92 +84,20 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1 lg:space-x-2">
-            <Link
-              href="/"
-              className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                isActive('/')
-                  ? 'text-emerald-700 bg-emerald-50'
-                  : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-              }`}
-            >
-              Beranda
-            </Link>
-
-            {/* Menu Warga */}
-            {role === 'warga' && (
-              <>
-                <Link
-                  href="/aduan/baru"
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                    isActive('/aduan/baru')
-                      ? 'text-emerald-700 bg-emerald-50'
-                      : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-                  }`}
-                >
-                  Buat Aduan
-                </Link>
-                <Link
-                  href="/aduan-saya"
-                  className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                    isActive('/aduan-saya')
-                      ? 'text-emerald-700 bg-emerald-50'
-                      : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-                  }`}
-                >
-                  Aduan Saya
-                </Link>
-              </>
-            )}
-
-            {/* Menu Operator & Admin */}
-            {(role === 'operator' || role === 'admin') && (
+            {navLinks.map((item) => (
               <Link
-                href="/operator/antrean"
+                key={item.href}
+                href={item.href}
+                aria-current={item.active ? 'page' : undefined}
                 className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                  pathname?.startsWith('/operator')
-                    ? 'text-emerald-700 bg-emerald-50'
-                    : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
+                  item.active
+                    ? 'text-emerald-900 bg-emerald-50 border border-emerald-200'
+                    : 'text-gray-700 hover:text-emerald-800 hover:bg-gray-50'
                 }`}
               >
-                Antrean Operator
+                {item.label}
               </Link>
-            )}
-
-            {/* Menu Petugas SKPD */}
-            {role === 'skpd' && (
-              <Link
-                href="/skpd/tugas"
-                className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                  pathname?.startsWith('/skpd/tugas')
-                    ? 'text-emerald-700 bg-emerald-50'
-                    : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-                }`}
-              >
-                Tugas Saya
-              </Link>
-            )}
-
-            {/* Menu Publik: Lacak & Transparansi */}
-            <Link
-              href="/lacak"
-              className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                isActive('/lacak')
-                  ? 'text-emerald-700 bg-emerald-50'
-                  : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-              }`}
-            >
-              Lacak Aduan
-            </Link>
-            <Link
-              href="/transparansi"
-              className={`px-3 py-2 rounded-md text-sm font-medium transition ${
-                pathname?.startsWith('/transparansi')
-                  ? 'text-emerald-700 bg-emerald-50'
-                  : 'text-gray-700 hover:text-emerald-600 hover:bg-gray-50'
-              }`}
-            >
-              Transparansi
-            </Link>
+            ))}
 
             {/* User State */}
             {user ? (
@@ -134,30 +107,23 @@ export default function Navbar() {
                   <p className="text-xs font-semibold text-gray-900 leading-tight">
                     {user.fullName || user.email}
                   </p>
-                  <span className="text-[10px] text-emerald-700 font-medium capitalize bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
+                  <span className="text-[11px] text-emerald-900 font-semibold capitalize bg-emerald-100 px-1.5 py-0.5 rounded border border-emerald-200">
                     {user.role}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-md transition"
-                >
+                <Button type="button" variant="dangerOutline" size="sm" onClick={logout}>
                   Keluar
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="flex items-center pl-3 border-l border-gray-200 gap-2">
                 <Link
                   href="/login"
-                  className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-emerald-600 transition"
+                  className="px-3 py-2 text-sm font-medium text-gray-800 hover:text-emerald-800 rounded-md transition"
                 >
                   Masuk
                 </Link>
-                <Link
-                  href="/register"
-                  className="px-3.5 py-1.5 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md shadow-sm transition"
-                >
+                <Link href="/register" className={buttonClasses({ variant: 'primary', size: 'sm' })}>
                   Daftar
                 </Link>
               </div>
@@ -170,10 +136,13 @@ export default function Navbar() {
             <button
               type="button"
               onClick={toggleMenu}
-              aria-label="Buka menu navigasi"
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none"
+              aria-expanded={isOpen}
+              aria-controls="mobile-nav-menu"
+              aria-label={isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 rounded-md text-gray-700 hover:text-gray-900 hover:bg-gray-100"
             >
               <svg
+                aria-hidden="true"
                 className="h-6 w-6"
                 stroke="currentColor"
                 fill="none"
@@ -202,97 +171,25 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {isOpen && (
-        <div className="md:hidden border-t border-gray-200 px-4 pt-2 pb-4 space-y-1 bg-white shadow-lg">
-          <Link
-            href="/"
-            onClick={closeMenu}
-            className={`block px-3 py-2 rounded-md text-base font-medium ${
-              isActive('/')
-                ? 'text-emerald-700 bg-emerald-50'
-                : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            Beranda
-          </Link>
-
-          {role === 'warga' && (
-            <>
-              <Link
-                href="/aduan/baru"
-                onClick={closeMenu}
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  isActive('/aduan/baru')
-                    ? 'text-emerald-700 bg-emerald-50'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Buat Aduan
-              </Link>
-              <Link
-                href="/aduan-saya"
-                onClick={closeMenu}
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  isActive('/aduan-saya')
-                    ? 'text-emerald-700 bg-emerald-50'
-                    : 'text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                Aduan Saya
-              </Link>
-            </>
-          )}
-
-          {(role === 'operator' || role === 'admin') && (
+        <div
+          id="mobile-nav-menu"
+          className="md:hidden border-t border-gray-200 px-4 pt-2 pb-4 space-y-1 bg-white shadow-lg"
+        >
+          {navLinks.map((item) => (
             <Link
-              href="/operator/antrean"
+              key={item.href}
+              href={item.href}
               onClick={closeMenu}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${
-                pathname?.startsWith('/operator')
-                  ? 'text-emerald-700 bg-emerald-50'
-                  : 'text-gray-700 hover:bg-gray-50'
+              aria-current={item.active ? 'page' : undefined}
+              className={`min-h-[44px] flex items-center px-3 py-2 rounded-md text-base font-medium ${
+                item.active
+                  ? 'text-emerald-900 bg-emerald-50 border border-emerald-200'
+                  : 'text-gray-800 hover:bg-gray-50'
               }`}
             >
-              Antrean Operator
+              {item.label}
             </Link>
-          )}
-
-          {role === 'skpd' && (
-            <Link
-              href="/skpd/tugas"
-              onClick={closeMenu}
-              className={`block px-3 py-2 rounded-md text-base font-medium ${
-                pathname?.startsWith('/skpd/tugas')
-                  ? 'text-emerald-700 bg-emerald-50'
-                  : 'text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              Tugas Saya
-            </Link>
-          )}
-
-          <Link
-            href="/lacak"
-            onClick={closeMenu}
-            className={`block px-3 py-2 rounded-md text-base font-medium ${
-              isActive('/lacak')
-                ? 'text-emerald-700 bg-emerald-50'
-                : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            Lacak Aduan
-          </Link>
-
-          <Link
-            href="/transparansi"
-            onClick={closeMenu}
-            className={`block px-3 py-2 rounded-md text-base font-medium ${
-              pathname?.startsWith('/transparansi')
-                ? 'text-emerald-700 bg-emerald-50'
-                : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            Transparansi
-          </Link>
+          ))}
 
           <div className="pt-3 border-t border-gray-200 mt-2">
             {user ? (
@@ -301,32 +198,33 @@ export default function Navbar() {
                   <p className="text-sm font-semibold text-gray-900">
                     {user.fullName || user.email}
                   </p>
-                  <p className="text-xs text-gray-500 capitalize">Peran: {user.role}</p>
+                  <p className="text-xs text-gray-600 capitalize">Peran: {user.role}</p>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="dangerOutline"
+                  fullWidth
                   onClick={() => {
                     closeMenu();
                     logout();
                   }}
-                  className="w-full text-left px-3 py-2 rounded-md text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 transition"
                 >
                   Keluar dari Akun
-                </button>
+                </Button>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Link
                   href="/login"
                   onClick={closeMenu}
-                  className="w-full text-center px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md transition"
+                  className={buttonClasses({ variant: 'subtle', size: 'md', fullWidth: true })}
                 >
                   Masuk
                 </Link>
                 <Link
                   href="/register"
                   onClick={closeMenu}
-                  className="w-full text-center px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition"
+                  className={buttonClasses({ variant: 'primary', size: 'md', fullWidth: true })}
                 >
                   Daftar
                 </Link>

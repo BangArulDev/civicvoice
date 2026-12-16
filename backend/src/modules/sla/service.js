@@ -1,10 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const sharp = require('sharp');
 const pool = require('../../db/pool');
 const config = require('../../common/config');
 const { conflict, forbidden, notFound, validationError } = require('../../common/errors');
+const { validateAndProcessImage } = require('../../common/imageValidator');
 const notifierService = require('../notifier/service');
 const slaRepository = require('./repository');
 
@@ -23,21 +23,6 @@ const DEFAULT_STATUS_NOTES = {
 function toIsoString(value) {
   if (!value) return null;
   return value instanceof Date ? value.toISOString() : value;
-}
-
-function isValidImageMagicBytes(buffer) {
-  if (!buffer || buffer.length < 8) return false;
-  const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  const isPng =
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a;
-  return isJpeg || isPng;
 }
 
 function formatComplaint(row) {
@@ -188,12 +173,7 @@ async function uploadEvidence({ complaintId, file, note, currentUser, ip }) {
     ]);
   }
 
-  if (!isValidImageMagicBytes(file.buffer)) {
-    throw validationError(
-      'Format berkas foto tidak valid. Hanya gambar JPEG dan PNG yang diperbolehkan',
-      [{ field: 'photo', issue: 'invalid_image_type' }]
-    );
-  }
+  const { mainBuffer, thumbBuffer } = await validateAndProcessImage(file.buffer, 'photo');
 
   const client = await pool.connect();
   const writtenFiles = [];
@@ -235,18 +215,10 @@ async function uploadEvidence({ complaintId, file, note, currentUser, ip }) {
     const mainFilePath = path.join(evidenceDir, mainFileName);
     const thumbFilePath = path.join(evidenceDir, thumbFileName);
 
-    await sharp(file.buffer)
-      .rotate()
-      .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 85 })
-      .toFile(mainFilePath);
+    fs.writeFileSync(mainFilePath, mainBuffer);
     writtenFiles.push(mainFilePath);
 
-    await sharp(file.buffer)
-      .rotate()
-      .resize(320, 320, { fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 80 })
-      .toFile(thumbFilePath);
+    fs.writeFileSync(thumbFilePath, thumbBuffer);
     writtenFiles.push(thumbFilePath);
 
     const photoUrl = `/uploads/evidence/${complaintId}/${mainFileName}`;

@@ -120,6 +120,8 @@ export default function MapPicker({
   return (
     <div
       ref={mapContainerRef}
+      role="region"
+      aria-label="Peta interaktif pemilihan lokasi aduan Kabupaten Grobogan"
       className="w-full h-72 sm:h-80 md:h-96 rounded-lg overflow-hidden border border-gray-300 shadow-inner relative z-0"
     />
   );

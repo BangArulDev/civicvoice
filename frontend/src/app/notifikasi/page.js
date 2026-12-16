@@ -158,10 +158,11 @@ function NotificationsListContent() {
               setUnreadOnly((prev) => !prev);
               setPage(1);
             }}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
+            aria-pressed={unreadOnly}
+            className={`min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded-lg border transition ${
               unreadOnly
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                ? 'bg-emerald-700 text-white border-emerald-800'
+                : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
             }`}
           >
             {unreadOnly ? 'Hanya Belum Dibaca (Aktif)' : 'Filter: Belum Dibaca'}
@@ -171,28 +172,28 @@ function NotificationsListContent() {
             type="button"
             onClick={handleRefresh}
             disabled={isLoading}
-            className="px-3.5 py-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg shadow-sm transition disabled:opacity-50"
+            className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-semibold text-gray-800 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg shadow-sm transition disabled:opacity-50"
           >
-            {isLoading ? 'Memuat...' : 'Segarkan'}
+            {isLoading ? 'Memproses…' : 'Segarkan'}
           </button>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+        <div role="alert" aria-live="polite" className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
           {errorMessage}
         </div>
       )}
 
       {isLoading ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm text-gray-500">Memuat daftar notifikasi...</p>
+        <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+          <div aria-hidden="true" className="w-8 h-8 border-4 border-emerald-700 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs sm:text-sm text-gray-600">Memuat daftar notifikasi...</p>
         </div>
       ) : notifications.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <h3 className="text-base font-bold text-gray-800 mb-1">Tidak Ada Notifikasi</h3>
-          <p className="text-xs sm:text-sm text-gray-500">
+          <h2 className="text-base font-bold text-gray-900 mb-1">Tidak Ada Notifikasi</h2>
+          <p className="text-xs sm:text-sm text-gray-600">
             {unreadOnly
               ? 'Semua notifikasi Anda sudah dibaca.'
               : 'Belum ada notifikasi yang tercatat untuk akun ini.'}
@@ -204,23 +205,24 @@ function NotificationsListContent() {
             <div
               key={item.id}
               className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                item.readAt ? 'bg-white' : 'bg-emerald-50/40'
+                item.readAt ? 'bg-white' : 'bg-emerald-50/60'
               }`}
             >
               <div className="flex items-start gap-3 min-w-0">
                 <span
+                  aria-hidden="true"
                   className={`mt-1.5 w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                    item.readAt ? 'bg-gray-300' : 'bg-emerald-600'
+                    item.readAt ? 'bg-gray-400' : 'bg-emerald-700'
                   }`}
                 />
                 <div className="space-y-1 min-w-0">
                   <p className={`text-sm ${item.readAt ? 'font-medium text-gray-800' : 'font-bold text-gray-900'}`}>
                     {item.title}
                   </p>
-                  <p className="text-xs sm:text-sm text-gray-600">{item.body}</p>
+                  <p className="text-xs sm:text-sm text-gray-700">{item.body}</p>
                   <p
                     title={formatDateTimeId(item.createdAt)}
-                    className="text-[11px] text-gray-400"
+                    className="text-xs text-gray-600"
                   >
                     {formatRelativeTimeId(item.createdAt, nowMs)}
                   </p>
@@ -232,7 +234,8 @@ function NotificationsListContent() {
                   <button
                     type="button"
                     onClick={() => markRead(item)}
-                    className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition"
+                    aria-label={`Tandai notifikasi "${item.title}" sebagai dibaca`}
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold text-gray-800 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition"
                   >
                     Tandai Dibaca
                   </button>
@@ -241,7 +244,8 @@ function NotificationsListContent() {
                   <button
                     type="button"
                     onClick={() => openRelated(item)}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition"
+                    aria-label={`Buka aduan terkait notifikasi "${item.title}"`}
+                    className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition"
                   >
                     Buka Aduan
                   </button>

@@ -24,13 +24,16 @@ const app = express();
 app.use(helmet());
 
 // 2. Akses Lintas Domain (CORS)
-// Mengizinkan origin dari variabel lingkungan CORS_ORIGIN (default: http://localhost:3001)
-// dengan header Authorization dan Content-Type yang diizinkan
+// Selalu kirim sebagai array agar library `cors` memverifikasi Origin secara ketat
+// dan tidak memancarkan header Access-Control-Allow-Origin untuk origin yang tidak terdaftar.
+const allowedCorsOrigins = config.corsOrigin
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: config.corsOrigin.includes(',')
-      ? config.corsOrigin.split(',').map((s) => s.trim())
-      : config.corsOrigin,
+    origin: allowedCorsOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type'],
     credentials: true,

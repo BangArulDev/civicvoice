@@ -266,14 +266,15 @@ function OperatorComplaintDetailContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label htmlFor="verify-category-select" className="block text-xs font-semibold text-gray-800 mb-1">
                       Kategori Aduan
                     </label>
                     <select
+                      id="verify-category-select"
                       value={selectedCategoryId}
                       onChange={(e) => setSelectedCategoryId(e.target.value)}
                       disabled={isSubmitting}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     >
                       {categories.map((cat) => (
                         <option key={cat.id} value={cat.id}>
@@ -284,14 +285,15 @@ function OperatorComplaintDetailContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label htmlFor="verify-priority-select" className="block text-xs font-semibold text-gray-800 mb-1">
                       Tingkat Prioritas
                     </label>
                     <select
+                      id="verify-priority-select"
                       value={selectedPriority}
                       onChange={(e) => setSelectedPriority(e.target.value)}
                       disabled={isSubmitting}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     >
                       <option value="1">1 - Rendah</option>
                       <option value="2">2 - Sedang</option>
@@ -305,15 +307,15 @@ function OperatorComplaintDetailContent() {
                     type="button"
                     onClick={handleVerify}
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition disabled:opacity-50"
+                    className="min-h-[44px] sm:min-h-[38px] px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Memproses...' : 'Verifikasi'}
+                    {isSubmitting ? 'Memproses…' : 'Verifikasi'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsRejectDialogOpen(true)}
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs sm:text-sm font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition disabled:opacity-50"
+                    className="min-h-[44px] sm:min-h-[38px] px-5 py-2 text-xs sm:text-sm font-semibold text-red-800 bg-red-50 hover:bg-red-100 border border-red-300 rounded-lg transition disabled:opacity-50"
                   >
                     Tolak
                   </button>
@@ -325,28 +327,29 @@ function OperatorComplaintDetailContent() {
             {complaint.status === 'diverifikasi' && (
               <form
                 onSubmit={handleDisposition}
-                className="bg-white rounded-xl border border-amber-200 shadow-sm p-5 sm:p-6 space-y-4"
+                className="bg-white rounded-xl border border-amber-300 shadow-sm p-5 sm:p-6 space-y-4"
               >
                 <div>
                   <h2 className="text-sm font-bold text-gray-900">
                     Disposisi Aduan ke SKPD
                   </h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-gray-600 mt-0.5">
                     Pilih dinas tujuan untuk menindaklanjuti aduan ini. Timer SLA 72 jam dimulai saat disposisi dikirim.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      SKPD Tujuan <span className="text-red-600">*</span>
+                    <label htmlFor="disposition-skpd-select" className="block text-xs font-semibold text-gray-800 mb-1">
+                      SKPD Tujuan <span className="text-red-700">*</span>
                     </label>
                     <select
+                      id="disposition-skpd-select"
                       value={selectedSkpdId}
                       onChange={(e) => setSelectedSkpdId(e.target.value)}
                       disabled={isSubmitting}
                       required
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     >
                       <option value="">-- Pilih SKPD Tujuan --</option>
                       {skpdList.map((skpd) => (
@@ -359,17 +362,18 @@ function OperatorComplaintDetailContent() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    <label htmlFor="disposition-note-input" className="block text-xs font-semibold text-gray-800 mb-1">
                       Catatan Disposisi (Opsional)
                     </label>
                     <input
+                      id="disposition-note-input"
                       type="text"
                       maxLength={500}
                       value={dispositionNote}
                       onChange={(e) => setDispositionNote(e.target.value)}
                       placeholder="Instruksi singkat untuk petugas SKPD..."
                       disabled={isSubmitting}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full min-h-[44px] px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     />
                   </div>
                 </div>
@@ -378,9 +382,9 @@ function OperatorComplaintDetailContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition disabled:opacity-50"
+                    className="min-h-[44px] sm:min-h-[38px] px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition disabled:opacity-50"
                   >
-                    {isSubmitting ? 'Memproses...' : 'Disposisikan'}
+                    {isSubmitting ? 'Memproses…' : 'Disposisikan'}
                   </button>
                 </div>
               </form>

@@ -94,6 +94,8 @@ export default function HeatmapMap({ cells = [] }) {
     <div className="space-y-2.5">
       <div
         ref={containerRef}
+        role="region"
+        aria-label="Peta sebaran kepadatan aduan publik Kabupaten Grobogan"
         className="w-full h-[320px] sm:h-[400px] lg:h-[440px] rounded-lg overflow-hidden border border-gray-200 relative z-0"
       />
 

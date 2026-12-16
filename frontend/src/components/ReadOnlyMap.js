@@ -55,6 +55,8 @@ export default function ReadOnlyMap({ lat, lng }) {
   return (
     <div
       ref={containerRef}
+      role="region"
+      aria-label="Peta lokasi aduan Kabupaten Grobogan"
       className="w-full h-64 sm:h-72 rounded-lg overflow-hidden border border-gray-200 relative z-0"
     />
   );

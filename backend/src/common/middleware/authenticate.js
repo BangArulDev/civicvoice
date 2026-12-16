@@ -26,7 +26,8 @@ async function authenticate(req, res, next) {
       throw unauthorized('Token tidak ada, tidak valid, atau kedaluwarsa');
     }
 
-    // Pastikan user masih ada dan aktif di basis data
+    // Periksa status aktif, peran, dan SKPD langsung dari basis data pada tiap request
+    // agar pencabutan akses atau perubahan peran langsung berlaku tanpa menunggu token kedaluwarsa
     const query = `
       SELECT u.id, u.email, u.full_name, r.name AS role, u.skpd_id, u.is_active
       FROM users u
@@ -36,7 +37,7 @@ async function authenticate(req, res, next) {
     `;
     const { rows } = await pool.query(query, [payload.sub]);
     if (rows.length === 0) {
-      throw unauthorized('Pengguna tidak ditemukan atau telah dinonaktifkan');
+      throw unauthorized('Token tidak ada, tidak valid, atau kedaluwarsa');
     }
 
     const user = rows[0];

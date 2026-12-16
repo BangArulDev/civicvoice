@@ -7,12 +7,14 @@ import {
   formatDateTimeId,
   formatApiErrorMessage,
 } from '@/lib/complaintHelpers';
+import { Dialog, Button } from './ui';
 
 export default function EvidenceSection({
   complaintId,
   evidence = [],
   status,
   canUpload = false,
+  complaintTitle = 'aduan',
   onUploaded,
 }) {
   const [selectedFile, setSelectedFile] = useState(null);
@@ -24,6 +26,7 @@ export default function EvidenceSection({
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
   const fileInputRef = useRef(null);
+  const errorBoxRef = useRef(null);
 
   useEffect(() => {
     return () => {
@@ -73,6 +76,7 @@ export default function EvidenceSection({
 
     if (!selectedFile) {
       setUploadError('Pilih satu foto bukti penyelesaian terlebih dahulu.');
+      if (fileInputRef.current) fileInputRef.current.focus();
       return;
     }
 
@@ -105,6 +109,9 @@ export default function EvidenceSection({
       }
     } catch (err) {
       setUploadError(formatApiErrorMessage(err, 'Gagal mengunggah foto bukti penyelesaian.'));
+      window.requestAnimationFrame(() => {
+        if (errorBoxRef.current) errorBoxRef.current.focus();
+      });
     } finally {
       setIsUploading(false);
     }
@@ -123,7 +130,7 @@ export default function EvidenceSection({
 
       {/* Galeri Bukti yang Sudah Ada */}
       {evidence.length === 0 ? (
-        <div className="p-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-500">
+        <div className="p-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 text-center text-xs text-gray-600">
           Belum ada foto bukti penyelesaian yang diunggah.
         </div>
       ) : (
@@ -139,18 +146,19 @@ export default function EvidenceSection({
                 <button
                   type="button"
                   onClick={() => setLightboxUrl(fullUrl)}
-                  className="aspect-[4/3] w-full bg-gray-100 overflow-hidden focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  aria-label={`Perbesar foto bukti penyelesaian ${complaintTitle} (${idx + 1})`}
+                  className="aspect-[4/3] w-full bg-gray-100 overflow-hidden"
                 >
                   <img
                     src={thumbUrl}
-                    alt={`Bukti penyelesaian ${idx + 1}`}
+                    alt={`Foto bukti aduan ${complaintTitle} - penyelesaian ${idx + 1}`}
                     className="w-full h-full object-cover hover:scale-105 transition duration-200"
                     loading="lazy"
                   />
                 </button>
                 <div className="p-3 space-y-1 text-xs">
-                  {item.note && <p className="text-gray-800 font-medium">{item.note}</p>}
-                  <p className="text-[11px] text-gray-500">{formatDateTimeId(item.createdAt)}</p>
+                  {item.note && <p className="text-gray-900 font-medium">{item.note}</p>}
+                  <p className="text-xs text-gray-600">{formatDateTimeId(item.createdAt)}</p>
                 </div>
               </div>
             );
@@ -160,81 +168,92 @@ export default function EvidenceSection({
 
       {/* Form Unggah Bukti (Hanya SKPD saat status diterima / diproses) */}
       {canUpload && uploadAllowedStatus && (
-        <form onSubmit={handleSubmit} className="pt-4 border-t border-gray-100 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="pt-4 border-t border-gray-100 space-y-4">
           <div>
             <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
               Unggah Foto Bukti Penyelesaian
             </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-gray-600 mt-0.5">
               Satu foto JPEG atau PNG per unggahan (maksimal 5 MB, batas 5 foto per aduan).
             </p>
           </div>
 
           {uploadError && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            <div
+              ref={errorBoxRef}
+              tabIndex={-1}
+              role="alert"
+              aria-live="polite"
+              className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 focus:outline-none focus:ring-2 focus:ring-red-600"
+            >
               {uploadError}
             </div>
           )}
 
           {uploadSuccess && (
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+            <div role="status" aria-live="polite" className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
               {uploadSuccess}
             </div>
           )}
 
           {maxReached ? (
-            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 p-3 rounded-lg">
+            <p className="text-xs text-amber-900 bg-amber-50 border border-amber-300 p-3 rounded-lg">
               Batas maksimal 5 foto bukti penyelesaian untuk aduan ini telah tercapai.
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Pilih Foto Bukti <span className="text-red-600">*</span>
+                  <label htmlFor="evidence-photo-input" className="block text-xs font-semibold text-gray-800 mb-1">
+                    Pilih Foto Bukti <span className="text-red-700">*</span>
                   </label>
                   <input
                     ref={fileInputRef}
+                    id="evidence-photo-input"
                     type="file"
                     accept="image/jpeg,image/png"
                     onChange={handleFileChange}
                     disabled={isUploading}
-                    className="block w-full text-xs text-gray-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100"
+                    aria-invalid={Boolean(uploadError && !selectedFile)}
+                    className="block w-full min-h-[44px] text-xs text-gray-800 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-900 hover:file:bg-emerald-200"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label htmlFor="evidence-note-input" className="block text-xs font-semibold text-gray-800 mb-1">
                     Catatan Bukti (Opsional)
                   </label>
                   <input
+                    id="evidence-note-input"
                     type="text"
                     maxLength={500}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     disabled={isUploading}
                     placeholder="Contoh: Lubang sudah ditambal aspal hotmix"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full min-h-[44px] px-3 py-2 text-sm text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700"
                   />
                 </div>
 
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
                   disabled={isUploading || !selectedFile}
-                  className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition disabled:opacity-50"
+                  isLoading={isUploading}
+                  loadingText="Memproses…"
                 >
-                  {isUploading ? 'Mengunggah...' : 'Unggah Bukti'}
-                </button>
+                  Unggah Bukti
+                </Button>
               </div>
 
               {previewUrl && (
                 <div className="rounded-lg border border-gray-200 overflow-hidden bg-gray-100 max-w-xs">
                   <img
                     src={previewUrl}
-                    alt="Pratinjau foto bukti"
+                    alt="Pratinjau foto bukti penyelesaian yang akan diunggah"
                     className="w-full h-40 object-cover"
                   />
-                  <p className="text-[11px] text-gray-600 px-2.5 py-1.5 bg-white border-t border-gray-100 truncate">
+                  <p className="text-xs text-gray-700 px-2.5 py-1.5 bg-white border-t border-gray-100 truncate">
                     {selectedFile?.name}
                   </p>
                 </div>
@@ -245,35 +264,27 @@ export default function EvidenceSection({
       )}
 
       {/* Lightbox Pratinjau Bukti */}
-      {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-          onClick={() => setLightboxUrl(null)}
-        >
-          <div
-            className="relative max-w-3xl w-full bg-white rounded-xl overflow-hidden shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200">
-              <span className="text-xs font-semibold text-gray-700">Pratinjau Bukti Penyelesaian</span>
-              <button
-                type="button"
-                onClick={() => setLightboxUrl(null)}
-                className="text-xs font-semibold text-gray-500 hover:text-gray-800 px-2 py-1"
-              >
-                Tutup
-              </button>
-            </div>
-            <div className="bg-gray-900 flex items-center justify-center max-h-[75vh]">
-              <img
-                src={lightboxUrl}
-                alt="Pratinjau bukti penyelesaian"
-                className="max-h-[75vh] w-auto object-contain"
-              />
-            </div>
-          </div>
+      <Dialog
+        isOpen={Boolean(lightboxUrl)}
+        onClose={() => setLightboxUrl(null)}
+        title="Pratinjau Foto Bukti Penyelesaian"
+        size="xl"
+      >
+        <div className="bg-gray-900 flex items-center justify-center max-h-[75vh] p-2">
+          {lightboxUrl && (
+            <img
+              src={lightboxUrl}
+              alt={`Foto bukti aduan ${complaintTitle} - penyelesaian`}
+              className="max-h-[70vh] w-auto object-contain"
+            />
+          )}
         </div>
-      )}
+        <div className="px-4 py-3 border-t border-gray-200 flex justify-end bg-white">
+          <Button type="button" variant="secondary" size="sm" onClick={() => setLightboxUrl(null)}>
+            Tutup Pratinjau
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }

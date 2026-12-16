@@ -8,6 +8,8 @@ const router = express.Router();
 router.use(authenticate, authorize('admin'));
 
 router.get('/users', adminController.listUsers);
+router.post('/users', adminController.createUser);
+router.patch('/users/:id', adminController.updateUser);
 router.get('/audit-logs', adminController.listAuditLogs);
 
 module.exports = router;

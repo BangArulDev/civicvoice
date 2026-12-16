@@ -1,37 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const sharp = require('sharp');
 const pool = require('../../db/pool');
 const config = require('../../common/config');
 const { validationError, notFound, forbidden } = require('../../common/errors');
+const { validateAndProcessImage } = require('../../common/imageValidator');
 const cryptoHelper = require('../../common/crypto');
 const triageService = require('../triage/service');
 const slaService = require('../sla/service');
 const complaintRepository = require('./repository');
-
-/**
- * Pemeriksaan Magic Bytes biner untuk memastikan berkas asli berupa JPEG atau PNG
- */
-function isValidImageMagicBytes(buffer) {
-  if (!buffer || buffer.length < 8) return false;
-
-  // JPEG: FF D8 FF
-  const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
-  const isPng =
-    buffer[0] === 0x89 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x4e &&
-    buffer[3] === 0x47 &&
-    buffer[4] === 0x0d &&
-    buffer[5] === 0x0a &&
-    buffer[6] === 0x1a &&
-    buffer[7] === 0x0a;
-
-  return isJpeg || isPng;
-}
 
 function formatComplaintResponse(row) {
   return {
@@ -94,14 +71,15 @@ async function createComplaint({ data, files, currentUser }) {
     ]);
   }
 
-  // 5. Validasi Magic Bytes Biner Setiap Berkas Foto
+  // 5. Validasi Magic Bytes & Isi Gambar Setiap Berkas Foto (sebelum transaksi DB)
+  const processedPhotos = [];
   for (const file of files) {
-    if (!isValidImageMagicBytes(file.buffer)) {
-      throw validationError(
-        'Format berkas foto tidak valid. Hanya gambar JPEG dan PNG yang diperbolehkan',
-        [{ field: 'photos', issue: 'invalid_image_type' }]
-      );
-    }
+    const { mainBuffer, thumbBuffer } = await validateAndProcessImage(file.buffer, 'photos');
+    processedPhotos.push({
+      originalname: file.originalname,
+      mainBuffer,
+      thumbBuffer,
+    });
   }
 
   // 6. Penentuan Status Anonimitas & Enkripsi Identitas Pelapor
@@ -165,32 +143,21 @@ async function createComplaint({ data, files, currentUser }) {
     // Pastikan direktori tujuan tersedia
     fs.mkdirSync(complaintDir, { recursive: true });
 
-    // d. Proses setiap foto dengan Sharp (strip EXIF, resize max 1600px, thumbnail 320px)
+    // d. Simpan setiap foto yang sudah diproses Sharp (EXIF terhapus, resize max 1600px & thumbnail 320px)
     const photoRecords = [];
-    for (const file of files) {
+    for (const item of processedPhotos) {
       const photoId = crypto.randomUUID();
       const mainFileName = `${photoId}.jpg`;
       const thumbFileName = `${photoId}_thumb.jpg`;
       const mainFilePath = path.join(complaintDir, mainFileName);
       const thumbFilePath = path.join(complaintDir, thumbFileName);
 
-      // Gambar utama: maksimal 1600px, kualitas JPEG 85, EXIF otomatis terhapus saat re-encode
-      await sharp(file.buffer)
-        .rotate()
-        .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 85 })
-        .toFile(mainFilePath);
-
-      // Thumbnail: maksimal 320px, kualitas JPEG 80
-      await sharp(file.buffer)
-        .rotate()
-        .resize(320, 320, { fit: 'inside', withoutEnlargement: true })
-        .jpeg({ quality: 80 })
-        .toFile(thumbFilePath);
+      fs.writeFileSync(mainFilePath, item.mainBuffer);
+      fs.writeFileSync(thumbFilePath, item.thumbBuffer);
 
       photoRecords.push({
         url: `/uploads/complaints/${complaintId}/${mainFileName}`,
-        caption: file.originalname ? path.parse(file.originalname).name : null,
+        caption: item.originalname ? path.parse(item.originalname).name : null,
       });
     }
 

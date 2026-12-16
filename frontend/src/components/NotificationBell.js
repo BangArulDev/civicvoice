@@ -82,7 +82,7 @@ export default function NotificationBell() {
     };
   }, [user]);
 
-  // Tutup dropdown saat mengklik di luar komponen
+  // Tutup dropdown saat mengklik di luar komponen atau menekan Escape
   useEffect(() => {
     if (!isOpen) return undefined;
 
@@ -92,8 +92,18 @@ export default function NotificationBell() {
       }
     };
 
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen]);
 
   if (!user) return null;
@@ -165,8 +175,10 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={handleToggle}
-        aria-label="Notifikasi"
-        className="relative p-2 rounded-lg text-gray-600 hover:text-emerald-700 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        aria-label={unreadCount > 0 ? `Notifikasi (${unreadCount} belum dibaca)` : 'Notifikasi'}
+        className="relative min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] inline-flex items-center justify-center p-2 rounded-lg text-gray-700 hover:text-emerald-800 hover:bg-gray-100 transition"
       >
         <svg
           className="w-5 h-5"

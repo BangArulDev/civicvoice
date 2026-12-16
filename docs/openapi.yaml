@@ -674,6 +674,80 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Admin]
+      summary: Buat akun petugas (operator, skpd, atau admin)
+      description: |
+        Peran admin. Kata sandi awal ditentukan admin. Peran skpd wajib menyertakan skpdId.
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Akun dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Email sudah terdaftar
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Ubah peran, SKPD, atau status aktif pengguna
+      description: |
+        Peran admin. Admin tidak boleh menonaktifkan atau menurunkan peran dirinya sendiri,
+        dan tidak boleh menghilangkan admin aktif terakhir. Pengguna nonaktif tidak bisa login
+        dan token yang sudah terbit ditolak.
+      operationId: updateUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: Pengguna diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Perubahan melanggar aturan keamanan akun
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationError'
   /admin/audit-logs:
     get:
       tags: [Admin]
@@ -924,6 +998,38 @@ components:
           type: integer
         unreadCount:
           type: integer
+    CreateUserRequest:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+        fullName:
+          type: string
+          maxLength: 150
+        role:
+          type: string
+          enum: [operator, skpd, admin]
+        skpdId:
+          type: integer
+          description: Wajib bila role = skpd
+    UpdateUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        role:
+          type: string
+          enum: [warga, operator, skpd, admin]
+        skpdId:
+          type: integer
+          nullable: true
+        isActive:
+          type: boolean
     GeoPoint:
       type: object
       required: [lat, lng]

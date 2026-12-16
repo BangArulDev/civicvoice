@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
-import StatusBadge from '@/components/StatusBadge';
 import { apiFetch } from '@/lib/api';
+import { Button, StatusBadge, buttonClasses } from '@/components/ui';
 
 export default function AduanSayaPage() {
   return (
@@ -65,17 +65,18 @@ function AduanSayaList() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-gray-700 whitespace-nowrap">
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="my-complaints-status-filter" className="text-xs font-semibold text-gray-800 whitespace-nowrap">
             Filter Status:
           </label>
           <select
+            id="my-complaints-status-filter"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value);
               setPage(1); // Reset ke halaman pertama saat filter berubah
             }}
-            className="px-3 py-1.5 text-xs sm:text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs sm:text-sm text-gray-900 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700"
           >
             <option value="">Semua Status</option>
             <option value="baru">Baru</option>
@@ -89,41 +90,37 @@ function AduanSayaList() {
 
           <Link
             href="/aduan/baru"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap"
+            className={buttonClasses({ variant: 'primary', size: 'sm', className: 'whitespace-nowrap' })}
           >
-            <span>+</span>
-            <span>Aduan Baru</span>
+            + Aduan Baru
           </Link>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+        <div role="alert" aria-live="polite" className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
           {errorMessage}
         </div>
       )}
 
       {/* Konten Daftar / Tabel */}
       {isLoading ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs sm:text-sm text-gray-500">Memuat riwayat aduan Anda...</p>
+        <div role="status" aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+          <div aria-hidden="true" className="w-8 h-8 border-4 border-emerald-700 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs sm:text-sm text-gray-600">Memuat riwayat aduan Anda...</p>
         </div>
       ) : complaints.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="w-12 h-12 bg-gray-100 text-gray-400 rounded-full flex items-center justify-center mx-auto text-xl mb-3">
+          <div aria-hidden="true" className="w-12 h-12 bg-gray-100 text-gray-700 rounded-full flex items-center justify-center mx-auto text-xl mb-3">
             📋
           </div>
-          <h3 className="text-base font-bold text-gray-800 mb-1">Belum Ada Aduan</h3>
-          <p className="text-xs sm:text-sm text-gray-500 max-w-sm mx-auto mb-4">
+          <h2 className="text-base font-bold text-gray-900 mb-1">Belum Ada Aduan</h2>
+          <p className="text-xs sm:text-sm text-gray-600 max-w-sm mx-auto mb-4">
             {statusFilter
               ? `Tidak ditemukan aduan dengan status '${statusFilter}'.`
               : 'Anda belum pernah menyampaikan aduan publik.'}
           </p>
-          <Link
-            href="/aduan/baru"
-            className="inline-block px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition"
-          >
+          <Link href="/aduan/baru" className={buttonClasses({ variant: 'primary', size: 'sm' })}>
             Buat Aduan Sekarang
           </Link>
         </div>
@@ -143,23 +140,23 @@ function AduanSayaList() {
             return (
               <div
                 key={item.id}
-                className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                className="bg-white p-4 sm:p-5 rounded-xl border border-gray-200 shadow-sm hover:border-emerald-400 transition flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <span className="font-mono text-xs font-bold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       {item.ticketNo}
                     </span>
                     <StatusBadge status={item.status} />
                     {item.isAnonymous && (
-                      <span className="text-[10px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
+                      <span className="text-xs text-gray-700 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">
                         Anonim
                       </span>
                     )}
                   </div>
-                  <h3 className="text-sm sm:text-base font-bold text-gray-900 leading-snug">
+                  <h2 className="text-sm sm:text-base font-bold text-gray-900 leading-snug">
                     {item.title}
-                  </h3>
+                  </h2>
                   <p className="text-xs text-gray-500 flex items-center gap-2">
                     <span>{dateStr}</span>
                     {item.location && (
@@ -176,7 +173,8 @@ function AduanSayaList() {
                 <div className="flex items-center sm:self-center pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-100">
                   <Link
                     href={`/lacak?tiket=${item.ticketNo}`}
-                    className="w-full sm:w-auto text-center px-3.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition"
+                    aria-label={`Lacak status aduan ${item.ticketNo}`}
+                    className="min-h-[44px] sm:min-h-[34px] inline-flex items-center justify-center w-full sm:w-auto text-center px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-lg transition"
                   >
                     Lacak Status &rarr;
                   </Link>

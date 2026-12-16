@@ -75,21 +75,10 @@ async function login({ email, password, ip }) {
     throw unauthorized(genericErrorMessage);
   }
 
-  // 2. Periksa status aktif akun
-  if (!user.is_active) {
-    await authRepository.createAuditLog({
-      userId: user.id,
-      action: 'auth.login.failure',
-      entity: 'users',
-      entityId: user.id,
-      ip,
-    });
-    throw unauthorized('Akun pengguna ini telah dinonaktifkan');
-  }
-
-  // 3. Verifikasi hash kata sandi dengan bcrypt
+  // 2. Verifikasi hash kata sandi dengan bcrypt dan periksa status aktif akun
+  // Pesan error tetap seragam agar tidak membocorkan status aktif/tidaknya akun
   const isMatch = await bcrypt.compare(password, user.password_hash);
-  if (!isMatch) {
+  if (!isMatch || !user.is_active) {
     await authRepository.createAuditLog({
       userId: user.id,
       action: 'auth.login.failure',
@@ -154,18 +143,20 @@ async function refreshToken({ refreshToken: rawToken, ip }) {
   // 2. Cari token di database
   const tokenRecord = await authRepository.findRefreshTokenByHash(tokenHash);
 
+  const invalidRefreshMessage = 'Refresh token tidak valid atau telah kedaluwarsa';
+
   // 3. Validasi status token: wajib ada, belum dicabut, dan belum kedaluwarsa
   if (!tokenRecord || tokenRecord.revoked_at || new Date(tokenRecord.expires_at) < new Date()) {
-    throw unauthorized('Refresh token tidak valid atau telah kedaluwarsa');
+    throw unauthorized(invalidRefreshMessage);
   }
 
   // 4. ROTASI TOKEN: Cabut (revoke) token lama segera saat digunakan
   await authRepository.revokeRefreshToken(tokenRecord.id);
 
-  // 5. Muat profil pengguna terkait
+  // 5. Muat profil pengguna terkait; pesan seragam bila akun dinonaktifkan
   const user = await authRepository.findUserById(tokenRecord.user_id);
   if (!user || !user.is_active) {
-    throw unauthorized('Pengguna tidak aktif atau tidak ditemukan');
+    throw unauthorized(invalidRefreshMessage);
   }
 
   // 6. Terbitkan Access Token baru

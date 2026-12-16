@@ -448,92 +448,119 @@ describe('M3 SLA, Progress Status, Evidence & Scheduler Integration Tests', () =
         [fullFlowComplaintId]
       );
 
-      // 1. Ubah due_at aduan uji menjadi 6 jam lagi (<= 12 jam) -> warned = 1
-      await pool.query(
-        "UPDATE sla_tracking SET due_at = now() + INTERVAL '6 hours' WHERE complaint_id = $1;",
-        [slaSchedulerComplaintId]
+      // Isolasikan baris sla_tracking lain (mis. dari seed:demo) selama uji runSlaCheck lalu pulihkan di finally
+      const otherOpenRes = await pool.query(
+        `SELECT complaint_id, due_at
+         FROM sla_tracking
+         WHERE complaint_id NOT IN ($1, $2) AND completed_at IS NULL;`,
+        [fullFlowComplaintId, slaSchedulerComplaintId]
       );
+      const otherOpenRows = otherOpenRes.rows;
 
-      const warnRun1 = await slaService.runSlaCheck(new Date());
-      expect(warnRun1.warned).toBe(1);
-      expect(warnRun1.breached).toBe(0);
+      try {
+        if (otherOpenRows.length > 0) {
+          await pool.query(
+            `UPDATE sla_tracking
+             SET due_at = now() + INTERVAL '30 days'
+             WHERE complaint_id = ANY($1::uuid[]);`,
+            [otherOpenRows.map((r) => r.complaint_id)]
+          );
+        }
 
-      // Cek notifikasi sla_warning terkirim ke petugas DPU
-      const warnNotifs = await pool.query(
-        `SELECT type, user_id FROM notifications
-         WHERE complaint_id = $1 AND type = 'sla_warning';`,
-        [slaSchedulerComplaintId]
-      );
-      expect(warnNotifs.rows.some((n) => n.user_id === dpuUserId)).toBe(true);
+        // 1. Ubah due_at aduan uji menjadi 6 jam lagi (<= 12 jam) -> warned = 1
+        await pool.query(
+          "UPDATE sla_tracking SET due_at = now() + INTERVAL '6 hours' WHERE complaint_id = $1;",
+          [slaSchedulerComplaintId]
+        );
 
-      // Cek GET /complaints/:id/sla berstatus warning
-      const slaWarnRes = await request(app)
-        .get(`/api/v1/complaints/${slaSchedulerComplaintId}/sla`)
-        .set('Authorization', `Bearer ${dpuToken}`);
-      expect(slaWarnRes.status).toBe(200);
-      expect(slaWarnRes.body.state).toBe('warning');
+        const warnRun1 = await slaService.runSlaCheck(new Date());
+        expect(warnRun1.warned).toBe(1);
+        expect(warnRun1.breached).toBe(0);
 
-      // Panggilan kedua tidak memicu duplikasi
-      const warnRun2 = await slaService.runSlaCheck(new Date());
-      expect(warnRun2.warned).toBe(0);
-      expect(warnRun2.breached).toBe(0);
+        // Cek notifikasi sla_warning terkirim ke petugas DPU
+        const warnNotifs = await pool.query(
+          `SELECT type, user_id FROM notifications
+           WHERE complaint_id = $1 AND type = 'sla_warning';`,
+          [slaSchedulerComplaintId]
+        );
+        expect(warnNotifs.rows.some((n) => n.user_id === dpuUserId)).toBe(true);
 
-      // 2. Ubah due_at ke masa lalu -> breached = 1
-      await pool.query(
-        "UPDATE sla_tracking SET due_at = now() - INTERVAL '1 hour' WHERE complaint_id = $1;",
-        [slaSchedulerComplaintId]
-      );
+        // Cek GET /complaints/:id/sla berstatus warning
+        const slaWarnRes = await request(app)
+          .get(`/api/v1/complaints/${slaSchedulerComplaintId}/sla`)
+          .set('Authorization', `Bearer ${dpuToken}`);
+        expect(slaWarnRes.status).toBe(200);
+        expect(slaWarnRes.body.state).toBe('warning');
 
-      const breachRun1 = await slaService.runSlaCheck(new Date());
-      expect(breachRun1.breached).toBe(1);
+        // Panggilan kedua tidak memicu duplikasi
+        const warnRun2 = await slaService.runSlaCheck(new Date());
+        expect(warnRun2.warned).toBe(0);
+        expect(warnRun2.breached).toBe(0);
 
-      // Cek notifikasi sla_breached terkirim ke petugas SKPD, operator, dan admin
-      const breachNotifs = await pool.query(
-        `SELECT user_id FROM notifications
-         WHERE complaint_id = $1 AND type = 'sla_breached';`,
-        [slaSchedulerComplaintId]
-      );
-      const notifiedUserIds = breachNotifs.rows.map((r) => r.user_id);
-      expect(notifiedUserIds).toContain(dpuUserId);
-      expect(notifiedUserIds).toContain(operatorUserId);
-      expect(notifiedUserIds).toContain(adminUserId);
-      expect(notifiedUserIds).not.toContain(dlhUserId);
+        // 2. Ubah due_at ke masa lalu -> breached = 1
+        await pool.query(
+          "UPDATE sla_tracking SET due_at = now() - INTERVAL '1 hour' WHERE complaint_id = $1;",
+          [slaSchedulerComplaintId]
+        );
 
-      // Cek audit_logs mencatat sla.breached
-      const auditRes = await pool.query(
-        "SELECT action FROM audit_logs WHERE entity_id = $1 AND action = 'sla.breached';",
-        [slaSchedulerComplaintId]
-      );
-      expect(auditRes.rows.length).toBe(1);
+        const breachRun1 = await slaService.runSlaCheck(new Date());
+        expect(breachRun1.breached).toBe(1);
 
-      // Cek GET /complaints/:id/sla berstatus breached dengan remainingSeconds negatif
-      const slaBreachRes = await request(app)
-        .get(`/api/v1/complaints/${slaSchedulerComplaintId}/sla`)
-        .set('Authorization', `Bearer ${operatorToken}`);
-      expect(slaBreachRes.status).toBe(200);
-      expect(slaBreachRes.body.state).toBe('breached');
-      expect(slaBreachRes.body.remainingSeconds).toBeLessThan(0);
+        // Cek notifikasi sla_breached terkirim ke petugas SKPD, operator, dan admin
+        const breachNotifs = await pool.query(
+          `SELECT user_id FROM notifications
+           WHERE complaint_id = $1 AND type = 'sla_breached';`,
+          [slaSchedulerComplaintId]
+        );
+        const notifiedUserIds = breachNotifs.rows.map((r) => r.user_id);
+        expect(notifiedUserIds).toContain(dpuUserId);
+        expect(notifiedUserIds).toContain(operatorUserId);
+        expect(notifiedUserIds).toContain(adminUserId);
+        expect(notifiedUserIds).not.toContain(dlhUserId);
 
-      // Panggilan kedua berturut-turut harus idempoten (0 dan tanpa notifikasi ganda)
-      const countBefore = breachNotifs.rows.length;
-      const breachRun2 = await slaService.runSlaCheck(new Date());
-      expect(breachRun2.warned).toBe(0);
-      expect(breachRun2.breached).toBe(0);
+        // Cek audit_logs mencatat sla.breached
+        const auditRes = await pool.query(
+          "SELECT action FROM audit_logs WHERE entity_id = $1 AND action = 'sla.breached';",
+          [slaSchedulerComplaintId]
+        );
+        expect(auditRes.rows.length).toBe(1);
 
-      const breachNotifsAfter = await pool.query(
-        `SELECT COUNT(*) AS total FROM notifications
-         WHERE complaint_id = $1 AND type = 'sla_breached';`,
-        [slaSchedulerComplaintId]
-      );
-      expect(parseInt(breachNotifsAfter.rows[0].total, 10)).toBe(countBefore);
+        // Cek GET /complaints/:id/sla berstatus breached dengan remainingSeconds negatif
+        const slaBreachRes = await request(app)
+          .get(`/api/v1/complaints/${slaSchedulerComplaintId}/sla`)
+          .set('Authorization', `Bearer ${operatorToken}`);
+        expect(slaBreachRes.status).toBe(200);
+        expect(slaBreachRes.body.state).toBe('breached');
+        expect(slaBreachRes.body.remainingSeconds).toBeLessThan(0);
 
-      // Pastikan aduan yang sudah selesai tetap tidak ditandai breached
-      const finishedSla = await pool.query(
-        'SELECT breached_at, completed_at FROM sla_tracking WHERE complaint_id = $1;',
-        [fullFlowComplaintId]
-      );
-      expect(finishedSla.rows[0].completed_at).not.toBeNull();
-      expect(finishedSla.rows[0].breached_at).toBeNull();
+        // Panggilan kedua berturut-turut harus idempoten (0 dan tanpa notifikasi ganda)
+        const countBefore = breachNotifs.rows.length;
+        const breachRun2 = await slaService.runSlaCheck(new Date());
+        expect(breachRun2.warned).toBe(0);
+        expect(breachRun2.breached).toBe(0);
+
+        const breachNotifsAfter = await pool.query(
+          `SELECT COUNT(*) AS total FROM notifications
+           WHERE complaint_id = $1 AND type = 'sla_breached';`,
+          [slaSchedulerComplaintId]
+        );
+        expect(parseInt(breachNotifsAfter.rows[0].total, 10)).toBe(countBefore);
+
+        // Pastikan aduan yang sudah selesai tetap tidak ditandai breached
+        const finishedSla = await pool.query(
+          'SELECT breached_at, completed_at FROM sla_tracking WHERE complaint_id = $1;',
+          [fullFlowComplaintId]
+        );
+        expect(finishedSla.rows[0].completed_at).not.toBeNull();
+        expect(finishedSla.rows[0].breached_at).toBeNull();
+      } finally {
+        for (const row of otherOpenRows) {
+          await pool.query('UPDATE sla_tracking SET due_at = $1 WHERE complaint_id = $2;', [
+            row.due_at,
+            row.complaint_id,
+          ]);
+        }
+      }
     });
   });
 });
