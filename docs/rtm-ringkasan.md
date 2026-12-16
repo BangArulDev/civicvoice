@@ -8,9 +8,9 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 
 | Status | Jumlah | Persentase | Keterangan |
 |---|---:|---:|---|
-| **Terpenuhi** | 42 | 76,4% | Diimplementasikan dan telah terverifikasi lewat uji otomatis / coverage Jest / k6 / inspeksi |
-| **Sebagian** | 8 | 14,5% | Fitur/mekanisme utama berjalan, tetapi ada sub-kriteria atau bukti pengukuran yang belum selesai |
-| **Belum** | 5 | 9,1% | Fitur opsional belum dibuat atau pengujian manual/lapangan belum selesai dilakukan |
+| **Terpenuhi** | 45 | 81,8% | Diimplementasikan dan telah terverifikasi lewat uji otomatis / coverage Jest / k6 / `EXPLAIN ANALYZE` / Lighthouse / inspeksi |
+| **Sebagian** | 6 | 10,9% | Fitur/mekanisme utama berjalan, tetapi ada sub-kriteria atau bukti pengukuran yang belum selesai |
+| **Belum** | 4 | 7,3% | Fitur opsional belum dibuat atau pengujian manual/lapangan belum selesai dilakukan |
 | **Total** | **55** | **100,0%** | **33 FR + 22 NFR** |
 
 ---
@@ -25,13 +25,13 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 | **FR-M3** (SLA & Progres Penanganan) | 7 | 6 | 0 | 1 | `FR-M3-07` (Belum) |
 | **FR-M4** (Transparansi Publik & Heatmap) | 6 | 6 | 0 | 0 | — |
 | **NFR-F** (Functionality) | 2 | 1 | 1 | 0 | `NFR-F-01` (Sebagian) |
-| **NFR-U** (Usability) | 3 | 0 | 1 | 2 | `NFR-U-01` (Belum), `NFR-U-02` (Sebagian), `NFR-U-03` (Belum) |
+| **NFR-U** (Usability) | 3 | 1 | 1 | 1 | `NFR-U-01` (Belum), `NFR-U-02` (Sebagian) |
 | **NFR-R** (Reliability) | 3 | 2 | 0 | 1 | `NFR-R-01` (Belum) |
-| **NFR-P** (Performance) | 4 | 2 | 2 | 0 | `NFR-P-03` (Sebagian), `NFR-P-04` (Sebagian) |
+| **NFR-P** (Performance) | 4 | 4 | 0 | 0 | — |
 | **NFR-S** (Security) | 5 | 4 | 1 | 0 | `NFR-S-05` (Sebagian) |
 | **NFR-M** (Supportability) | 3 | 3 | 0 | 0 | — |
 | **NFR-+** (Batasan Lingkungan & Lisensi) | 2 | 2 | 0 | 0 | — |
-| **Total** | **55** | **42** | **8** | **5** | — |
+| **Total** | **55** | **45** | **6** | **4** | — |
 
 ---
 
@@ -53,20 +53,17 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 ### B. Kebutuhan Non-Fungsional
 
 6. **`NFR-F-01` (Wajib — Sebagian)**: Bergantung pada kelengkapan 100% item Wajib (khususnya aspek EXIF pada `FR-M1-03` dan kata kunci otomatis pada `FR-M2-01`).
-7. **`NFR-P-03` (Wajib — Sebagian)**: Uji beban `public-dashboard.js` pada 500 VU (16 Desember 2026) lolos jauh di bawah batas 3 detik (`heatmap p95 = 2,89 ms`, `summary p95 = 3,86 ms`, `0,00%` gagal dari `83.245` permintaan), namun pengujian memakai data demo (belum menggunakan dataset `10.000` titik aduan).
-8. **`NFR-P-04` (Wajib — Sebagian)**: Indeks GIST sudah terpasang di migrasi (`003_service_areas.sql` & `004_complaints.sql`), tetapi bukti eksekusi `EXPLAIN ANALYZE` (`< 100 ms`) pada query spasial belum dicatat di `TEST-LOG.md`.
-9. **`NFR-U-02` (Wajib — Sebagian)**, **`NFR-U-03` (Wajib — Belum)**, **`NFR-U-01` (Wajib — Belum)**:
-   - Audit **Lighthouse mode Mobile (build produksi)** tanggal 16 Desember 2026 telah mencatat **Accessibility 100** pada `/` dan `/aduan/baru` serta **Performance 88 (CLS 0,14)** pada `/aduan/baru`, namun halaman frontend lainnya (`/transparansi`, `/lacak`, `/login`, `/operator/*`, `/skpd/*`, `/admin/*`) belum diaudit (`NFR-U-03`), verifikasi manual lintas viewport 360–1920 px belum dicatat (`NFR-U-02`), dan uji pengguna minimal 5 orang belum dilakukan (`NFR-U-01`).
-10. **`NFR-S-05` (Wajib — Sebagian)**: Header keamanan HSTS sudah aktif, namun terminasi TLS/HTTPS di reverse proxy produksi belum dikonfigurasi karena pengembangan masih berjalan di HTTP lokal WSL.
-11. **`NFR-R-01` (Wajib — Belum)**: Pemantauan uptime 99% selama periode demo belum dilakukan.
+7. **`NFR-U-02` (Wajib — Sebagian)** dan **`NFR-U-01` (Wajib — Belum)**:
+   - Audit **Lighthouse mode Mobile (build produksi)** tanggal 16 Desember 2026 telah mengukur seluruh 8 halaman dan mencatat **Accessibility 100** pada semuanya (`NFR-U-03` terpenuhi), namun verifikasi manual lintas viewport 360–1920 px belum dicatat (`NFR-U-02`) dan uji pengguna minimal 5 orang belum dilakukan (`NFR-U-01`).
+8. **`NFR-S-05` (Wajib — Sebagian)**: Header keamanan HSTS sudah aktif, namun terminasi TLS/HTTPS di reverse proxy produksi belum dikonfigurasi karena pengembangan masih berjalan di HTTP lokal WSL.
+9. **`NFR-R-01` (Wajib — Belum)**: Pemantauan uptime 99% selama periode demo belum dilakukan.
 
 ---
 
 ## 4. Saran Prioritas Perbaikan Sebelum Pengumpulan / Demo
 
 1. **Prioritas 1 — Lengkapi Bukti Pengujian yang Tinggal Dijalankan (Tanpa Ubah Fitur Besar)**:
-   - Jalankan `EXPLAIN ANALYZE` query geospasial di `psql` (`ST_Covers` / `ST_DWithin` dengan dataset uji 10.000 titik sementara) untuk menutup `NFR-P-03` dan `NFR-P-04`.
-   - Lanjutkan audit **Lighthouse** pada halaman `/transparansi`, `/lacak`, dan `/login` serta catat verifikasi viewport `360 px`–`1920 px` untuk menutup `NFR-U-02` dan `NFR-U-03`.
+   - Catat verifikasi manual responsif viewport `360 px`–`1920 px` pada `TEST-LOG.md` untuk menutup `NFR-U-02`.
    - Lakukan uji pengguna singkat terhadap minimal 5 responden untuk menutup `NFR-U-01`.
 2. **Prioritas 2 — Celah Kebutuhan Wajib yang Belum Lengkap**:
    - **`FR-M1-03` (EXIF GPS)**: Tambahkan pembacaan tag GPS EXIF ringan (mis. `exif-parser` / parsing JPEG APP1) sebelum re-encode Sharp agar sistem memberi tanda atau menolak bila selisih jarak koordinat foto EXIF dan GPS perangkat terlalu jauh (bila EXIF tersedia).

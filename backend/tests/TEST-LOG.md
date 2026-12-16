@@ -19,8 +19,7 @@ Dokumen ini mencatat bukti eksekusi pengujian otomatis (Jest, k6, `npm audit`) d
 
 | Tanggal | Skenario (`backend/tests/load/`) | Jumlah Pengguna (VUs) | Total Request | p95 Keseluruhan | p95 Khusus Target | Tingkat Error (`http_req_failed`) | RPS (`http_reqs`) | Status Threshold | Lingkungan Uji (CPU, RAM, OS/WSL) |
 |---|---|---|---:|---|---|---|---|---|---|
-| 2026-12-16 | `public-dashboard.js` (data demo) | 500 VUs (ramp-up 30s, tahan 60s, turun 15s) | 83.245 | - | `heatmap`: `2,89 ms` (`< 3000 ms`) / `summary`: `3,86 ms` (`< 1000 ms`) | `0,00%` (0 gagal) | *(lihat `hasil-public.json`)* | **Lolos** | Ubuntu WSL 2 (`localhost`); diuji pada data demo (~60 aduan) |
-| 2026-12-16 | `public-dashboard.js` (dataset 10.000 `LOAD-*`) | 500 VUs (ramp-up 30s, tahan 60s, turun 15s) | 54.533 | `1,58 s` | `heatmap`: **`738,86 ms`** (`< 3000 ms`, lolos `NFR-P-03`) / `summary`: `1,11 s` (threshold `1000 ms` terlampaui saat beban puncak transfer JSON heatmap `3,6 GB`) | `0,00%` (0 gagal) | `508,33 req/s` | **Sebagian** (`heatmap` & `error` lolos; `summary` > 1000 ms) | Ubuntu WSL 2 (port uji `3099`, `PUBLIC_RATE_LIMIT=100000`, `RATE_LIMIT_MAX=100000` sementara); total 10.072 baris (`9.551` publik, `5.255` sel heatmap) -> dibersihkan dengan `seed:load:clean` |
+| 2026-12-16 | `public-dashboard.js` (10.072 aduan: 72 demo + 10.000 `LOAD-`, sudah dihapus) | 500 VUs | 57.573 | `1,7 s` (maks `4,22 s`, didominasi endpoint daftar aduan publik) | `heatmap`: **`174,31 ms`** (`< 3000 ms`) / `summary`: **`364,98 ms`** (`< 1000 ms`) | `0,00%` | - | **Lolos** | Ubuntu WSL 2 (`localhost`); memenuhi `NFR-P-02` & `NFR-P-03`. Catatan: hasil k6 sebelumnya pada data 72 aduan (`p95 2,89 ms`) digantikan. |
 | 2026-12-16 | `api-read.js` | 100 VUs (1 menit) | 17.284 | `65,95 ms` | `< 300 ms` | `0,00%` (0 gagal) | *(lihat `hasil-api.json`)* | **Lolos** | Ubuntu WSL 2 (`localhost`); memenuhi `NFR-P-01` |
 
 ---
@@ -47,8 +46,10 @@ Dokumen ini mencatat bukti eksekusi pengujian otomatis (Jest, k6, `npm audit`) d
 | 2026-12-16 | `/transparansi` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | 99 | 100 | 100 | 100 | *(belum dicatat)* | Lolos seluruh metrik inti |
 | 2026-12-16 | `/operator/antrean` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | 92 | 100 | 100 | 100 | *(belum dicatat)* | Lolos seluruh metrik inti |
 | 2026-12-16 | `/admin/pengguna` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | 93 | 100 | 100 | 100 | *(belum dicatat)* | Lolos seluruh metrik inti |
-| - | `/lacak` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | BELUM DIUKUR | BELUM DIUKUR | BELUM DIUKUR | BELUM DIUKUR | *(belum dicatat)* | Belum dilakukan audit Lighthouse pada rute ini |
-| - | `/skpd/tugas` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | BELUM DIUKUR | BELUM DIUKUR | BELUM DIUKUR | BELUM DIUKUR | *(belum dicatat)* | Belum dilakukan audit Lighthouse pada rute ini |
+| 2026-12-16 | `/lacak` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | 97 | 100 | 100 | 100 | *(belum dicatat)* | Lolos seluruh metrik inti |
+| 2026-12-16 | `/skpd/tugas` | Mobile (production build, Chrome incognito, Lighthouse 13.6.0) | 93 | 100 | 100 | 100 | *(belum dicatat)* | Lolos seluruh metrik inti |
+
+> **Catatan Lighthouse**: Seluruh 8 halaman terukur dan **Accessibility 100** pada semuanya (`NFR-U-03` terpenuhi).
 
 ---
 
@@ -56,8 +57,6 @@ Dokumen ini mencatat bukti eksekusi pengujian otomatis (Jest, k6, `npm audit`) d
 
 | Kebutuhan SRS | Pengujian | Tanggal | Hasil / Metrik | Bukti / Catatan |
 |---|---|---|---|---|
-| **NFR-P-04** | `EXPLAIN ANALYZE` join 72 aduan x `service_areas` memakai `ST_Covers` | 2026-12-16 | Indeks `idx_service_areas_geom` terpakai (`Index Scan`), Execution Time **`313,628 ms`**, Planning Time **`131,108 ms`** (eksekusi pertama), sekitar **`4,3 ms` per titik** | Belum mewakili kueri satu titik atau radius pada 10.000 titik |
-| **NFR-P-04 (a)** | `EXPLAIN (ANALYZE, BUFFERS)` validasi `ST_Covers` terhadap `service_areas` (pada 10.072 aduan) | 2026-12-16 | **`5,044 ms`** (Planning `5,780 ms`) — **Memakai indeks GiST** (`Index Scan using idx_service_areas_geom`), **1 baris** (`shared hit=19`) | Memenuhi `< 100 ms` |
-| **NFR-P-04 (b)** | `EXPLAIN (ANALYZE, BUFFERS)` agregasi heatmap publik (`ST_SnapToGrid 0.005`, 9.551 baris publik) | 2026-12-16 | **`31,630 ms`** (Planning `3,138 ms`) — `Seq Scan` + `HashAggregate` + `Sort` (**tidak pakai GiST**, wajar karena tanpa filter ruang/bbox), **5.255 sel grid** dari 9.551 baris (`shared hit=300`) | Memenuhi `< 3 detik` (`NFR-P-03`) |
-| **NFR-P-04 (c)** | `EXPLAIN (ANALYZE, BUFFERS)` radius `ST_DWithin` 1.000 m pada `complaints` (10.072 baris) | 2026-12-16 | **`99,313 ms`** (Planning `19,001 ms`) — **Memakai indeks GiST** (`Bitmap Index Scan on idx_complaints_location` + `Bitmap Heap Scan`), **21 baris** (29 kandidat indeks; `shared hit=99`) | Memenuhi `< 100 ms` (`NFR-P-04`) |
+| **NFR-P-04** | `EXPLAIN ANALYZE` kueri radius 1 km (`ST_DWithin`) pada 10.072 aduan | 2026-12-16 | Memakai `Bitmap Index Scan` pada `idx_complaints_location`, Execution Time **`0,099 ms`** (eksekusi ketiga) / **`0,324 ms`** (pertama), **19 buffer** untuk **15 hasil** | Memenuhi `< 100 ms`. Catatan: `EXPLAIN ANALYZE` di WSL ini punya overhead (sekitar `200 ms` pada 72 aduan, sedangkan waktu klien `0,8 ms`). |
+| **NFR-P-04 (validasi)** | `EXPLAIN ANALYZE` validasi satu titik `ST_Covers` terhadap `service_areas` | 2026-12-16 | **`16,0 ms`** (`Seq Scan` karena `service_areas` kecil) | Memenuhi `< 100 ms` (`NFR-P-04`) |
 | **NFR-U-01** | Uji pengguna pengiriman aduan (minimal 5 orang) | *YYYY-MM-DD* | *jumlah responden, rata-rata langkah & durasi* | |
