@@ -13,7 +13,9 @@
     "seed": "node src/db/seeds/index.js",
     "seed:boundary": "node src/db/seeds/seed-boundary.js",
     "seed:demo": "node src/db/seeds/seed-demo.js",
-    "sla:check": "node src/modules/sla/runCheckCli.js"
+    "sla:check": "node src/modules/sla/runCheckCli.js",
+    "load:public": "k6 run tests/load/public-dashboard.js",
+    "load:api": "k6 run tests/load/api-read.js"
   },
   "keywords": [
     "civicvoice",
