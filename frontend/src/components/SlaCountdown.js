@@ -59,8 +59,8 @@ export default function SlaCountdown({ remainingSeconds, dueAt, fetchedAtMs }) {
 
   const isWarning = secondsLeft <= 24 * 3600;
   const colorClasses = isWarning
-    ? 'bg-amber-50 text-amber-800 border-amber-200'
-    : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    ? 'bg-amber-50 text-amber-900 border-amber-200'
+    : 'bg-emerald-50 text-emerald-800 border-emerald-200';
 
   return (
     <span

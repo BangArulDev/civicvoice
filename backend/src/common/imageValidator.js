@@ -1,6 +1,17 @@
 const sharp = require('sharp');
 const { validationError } = require('./errors');
 
+// Sesuai kontrak OpenAPI & SRS FR-M1-07, hanya menerima JPEG dan PNG (menolak HEIC/HEIF, SVG, WebP, dll.)
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
+
+/**
+ * Pemeriksaan tipe MIME berkas foto yang diunggah.
+ */
+function isAllowedImageMime(mimetype) {
+  if (!mimetype || typeof mimetype !== 'string') return false;
+  return ALLOWED_IMAGE_MIMES.has(mimetype.toLowerCase().trim());
+}
+
 /**
  * Pemeriksaan Magic Bytes biner untuk memastikan awal berkas berupa JPEG atau PNG.
  */
@@ -25,20 +36,25 @@ function isValidImageMagicBytes(buffer) {
 }
 
 /**
- * Memvalidasi isi biner gambar secara menyeluruh (magic bytes + decoding Sharp)
+ * Memvalidasi MIME, magic bytes, dan isi biner gambar secara menyeluruh (decoding Sharp)
  * serta menghasilkan buffer gambar utama (maks 1600px) dan thumbnail (maks 320px) berformat JPEG.
  * Re-encoding otomatis menghapus metadata EXIF dan menetralkan payload berbahaya.
  *
  * @param {Buffer} buffer - Buffer berkas yang diunggah
  * @param {string} [fieldName='photos'] - Nama field untuk pesan error validasi
+ * @param {string} [mimetype] - Tipe MIME berkas dari Multer
  * @returns {Promise<{ mainBuffer: Buffer, thumbBuffer: Buffer }>}
  */
-async function validateAndProcessImage(buffer, fieldName = 'photos') {
+async function validateAndProcessImage(buffer, fieldName = 'photos', mimetype) {
   const invalidError = () =>
     validationError(
       'Format berkas foto tidak valid. Hanya gambar JPEG dan PNG yang diperbolehkan',
       [{ field: fieldName, issue: 'invalid_image_type' }]
     );
+
+  if (mimetype !== undefined && !isAllowedImageMime(mimetype)) {
+    throw invalidError();
+  }
 
   if (!isValidImageMagicBytes(buffer)) {
     throw invalidError();
@@ -74,6 +90,8 @@ async function validateAndProcessImage(buffer, fieldName = 'photos') {
 }
 
 module.exports = {
+  ALLOWED_IMAGE_MIMES,
+  isAllowedImageMime,
   isValidImageMagicBytes,
   validateAndProcessImage,
 };

@@ -21,7 +21,7 @@ export default function RequireRole({ allowedRoles = [], children }) {
       <div
         role="status"
         aria-live="polite"
-        className="flex-1 flex flex-col items-center justify-center p-8 min-h-[300px]"
+        className="flex-1 flex flex-col items-center justify-center p-8 min-h-[75vh]"
       >
         <div
           aria-hidden="true"

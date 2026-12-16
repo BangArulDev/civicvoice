@@ -1,6 +1,6 @@
 # Ringkasan Requirements Traceability Matrix (RTM) — CivicVoice
 
-Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requirements Specification (SRS).docx` (**33 Kebutuhan Fungsional** dan **22 Kebutuhan Non-Fungsional**) berdasarkan berkas rinci [rtm.csv](file:///wsl.localhost/Ubuntu/home/amrul/civicvoice/docs/rtm.csv).
+Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requirements Specification (SRS).docx` (**33 Kebutuhan Fungsional** dan **22 Kebutuhan Non-Fungsional**) berdasarkan berkas rinci [rtm.csv](file:///wsl.localhost/Ubuntu/home/amrul/civicvoice/docs/rtm.csv) *(diperbarui dengan bukti pengujian tanggal 16 Desember 2026)*.
 
 ---
 
@@ -8,9 +8,9 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 
 | Status | Jumlah | Persentase | Keterangan |
 |---|---:|---:|---|
-| **Terpenuhi** | 40 | 72,7% | Diimplementasikan dan telah terverifikasi lewat uji otomatis / k6 / inspeksi |
-| **Sebagian** | 10 | 18,2% | Fitur/mekanisme utama berjalan, tetapi ada sub-kriteria atau bukti pengukuran yang belum selesai |
-| **Belum** | 5 | 9,1% | Fitur opsional belum dibuat atau pengujian manual/lapangan belum dijalankan |
+| **Terpenuhi** | 42 | 76,4% | Diimplementasikan dan telah terverifikasi lewat uji otomatis / coverage Jest / k6 / inspeksi |
+| **Sebagian** | 8 | 14,5% | Fitur/mekanisme utama berjalan, tetapi ada sub-kriteria atau bukti pengukuran yang belum selesai |
+| **Belum** | 5 | 9,1% | Fitur opsional belum dibuat atau pengujian manual/lapangan belum selesai dilakukan |
 | **Total** | **55** | **100,0%** | **33 FR + 22 NFR** |
 
 ---
@@ -27,11 +27,11 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 | **NFR-F** (Functionality) | 2 | 1 | 1 | 0 | `NFR-F-01` (Sebagian) |
 | **NFR-U** (Usability) | 3 | 0 | 1 | 2 | `NFR-U-01` (Belum), `NFR-U-02` (Sebagian), `NFR-U-03` (Belum) |
 | **NFR-R** (Reliability) | 3 | 2 | 0 | 1 | `NFR-R-01` (Belum) |
-| **NFR-P** (Performance) | 4 | 1 | 3 | 0 | `NFR-P-01` (Sebagian), `NFR-P-03` (Sebagian), `NFR-P-04` (Sebagian) |
+| **NFR-P** (Performance) | 4 | 2 | 2 | 0 | `NFR-P-03` (Sebagian), `NFR-P-04` (Sebagian) |
 | **NFR-S** (Security) | 5 | 4 | 1 | 0 | `NFR-S-05` (Sebagian) |
-| **NFR-M** (Supportability) | 3 | 2 | 1 | 0 | `NFR-M-01` (Sebagian) |
+| **NFR-M** (Supportability) | 3 | 3 | 0 | 0 | — |
 | **NFR-+** (Batasan Lingkungan & Lisensi) | 2 | 2 | 0 | 0 | — |
-| **Total** | **55** | **40** | **10** | **5** | — |
+| **Total** | **55** | **42** | **8** | **5** | — |
 
 ---
 
@@ -53,23 +53,20 @@ Dokumen ini merangkum pemetaan seluruh **55 kebutuhan** pada `docs/Software Requ
 ### B. Kebutuhan Non-Fungsional
 
 6. **`NFR-F-01` (Wajib — Sebagian)**: Bergantung pada kelengkapan 100% item Wajib (khususnya aspek EXIF pada `FR-M1-03` dan kata kunci otomatis pada `FR-M2-01`).
-7. **`NFR-P-01` (Wajib — Sebagian)**: Skrip `backend/tests/load/api-read.js` sudah siap (`p95 < 300 ms`), namun eksekusi terakhir gagal di `setup()` karena masih memakai placeholder password; perlu dijalankan ulang dengan `SEED_USER_PASSWORD` asli.
-8. **`NFR-P-03` (Wajib — Sebagian)**: Heatmap sudah terbukti `p(95) = 5.86 ms` pada ~60 data seed demo (`public-dashboard.js`), tetapi belum dibuktikan memakai dataset skala `10.000` titik aduan.
-9. **`NFR-P-04` (Wajib — Sebagian)**: Indeks GIST sudah terpasang di migrasi (`003_service_areas.sql` & `004_complaints.sql`), tetapi bukti eksekusi `EXPLAIN ANALYZE` (`< 100 ms`) pada query spasial belum dicatat.
-10. **`NFR-M-01` (Wajib — Sebagian)**: Arsitektur modular sudah sesuai, tetapi laporan cakupan unit/integration test (`npm run test:coverage` minimal 60%) belum dijalankan ulang dan dicatat di `TEST-LOG.md`.
-11. **`NFR-U-02` (Wajib — Sebagian)**, **`NFR-U-03` (Wajib — Belum)**, **`NFR-U-01` (Wajib — Belum)**: Pengujian Lighthouse (Accessibility `>= 85`), verifikasi manual viewport 360–1920 px, dan uji pengguna minimal 5 orang belum dijalankan dan dicatat.
-12. **`NFR-S-05` (Wajib — Sebagian)**: Header keamanan HSTS sudah aktif, namun terminasi TLS/HTTPS di reverse proxy produksi belum dikonfigurasi karena pengembangan masih berjalan di HTTP lokal WSL.
-13. **`NFR-R-01` (Wajib — Belum)**: Pemantauan uptime 99% selama periode demo belum dilakukan.
+7. **`NFR-P-03` (Wajib — Sebagian)**: Uji beban `public-dashboard.js` pada 500 VU (16 Desember 2026) lolos jauh di bawah batas 3 detik (`heatmap p95 = 2,89 ms`, `summary p95 = 3,86 ms`, `0,00%` gagal dari `83.245` permintaan), namun pengujian memakai data demo (belum menggunakan dataset `10.000` titik aduan).
+8. **`NFR-P-04` (Wajib — Sebagian)**: Indeks GIST sudah terpasang di migrasi (`003_service_areas.sql` & `004_complaints.sql`), tetapi bukti eksekusi `EXPLAIN ANALYZE` (`< 100 ms`) pada query spasial belum dicatat di `TEST-LOG.md`.
+9. **`NFR-U-02` (Wajib — Sebagian)**, **`NFR-U-03` (Wajib — Belum)**, **`NFR-U-01` (Wajib — Belum)**:
+   - Audit **Lighthouse mode Mobile (build produksi)** tanggal 16 Desember 2026 telah mencatat **Accessibility 100** pada `/` dan `/aduan/baru` serta **Performance 88 (CLS 0,14)** pada `/aduan/baru`, namun halaman frontend lainnya (`/transparansi`, `/lacak`, `/login`, `/operator/*`, `/skpd/*`, `/admin/*`) belum diaudit (`NFR-U-03`), verifikasi manual lintas viewport 360–1920 px belum dicatat (`NFR-U-02`), dan uji pengguna minimal 5 orang belum dilakukan (`NFR-U-01`).
+10. **`NFR-S-05` (Wajib — Sebagian)**: Header keamanan HSTS sudah aktif, namun terminasi TLS/HTTPS di reverse proxy produksi belum dikonfigurasi karena pengembangan masih berjalan di HTTP lokal WSL.
+11. **`NFR-R-01` (Wajib — Belum)**: Pemantauan uptime 99% selama periode demo belum dilakukan.
 
 ---
 
 ## 4. Saran Prioritas Perbaikan Sebelum Pengumpulan / Demo
 
-1. **Prioritas 1 — Lengkapi Bukti Pengujian yang Tinggal Dijalankan (Cepat, Tanpa Ubah Fitur Besar)**:
-   - Jalankan ulang `backend/tests/security.test.js` (memastikan 17/17 lolos setelah perbaikan CORS) dan `npm run test:coverage` untuk memverifikasi `NFR-M-01` (`>= 60%`), lalu catat ke `backend/tests/TEST-LOG.md`.
-   - Jalankan ulang `backend/tests/load/api-read.js` dengan `SEED_USER_PASSWORD` asli untuk menutup `NFR-P-01`.
-   - Jalankan `EXPLAIN ANALYZE` query geospasial di `psql` (`ST_Covers` / `ST_DWithin` dengan dataset 10.000 titik uji sementara) untuk menutup `NFR-P-03` dan `NFR-P-04`.
-   - Jalankan audit **Lighthouse** di Chrome pada halaman utama, `/aduan/baru`, `/lacak`, dan `/transparansi` serta uji responsivitas 360 px untuk menutup `NFR-U-02` dan `NFR-U-03`.
+1. **Prioritas 1 — Lengkapi Bukti Pengujian yang Tinggal Dijalankan (Tanpa Ubah Fitur Besar)**:
+   - Jalankan `EXPLAIN ANALYZE` query geospasial di `psql` (`ST_Covers` / `ST_DWithin` dengan dataset uji 10.000 titik sementara) untuk menutup `NFR-P-03` dan `NFR-P-04`.
+   - Lanjutkan audit **Lighthouse** pada halaman `/transparansi`, `/lacak`, dan `/login` serta catat verifikasi viewport `360 px`–`1920 px` untuk menutup `NFR-U-02` dan `NFR-U-03`.
    - Lakukan uji pengguna singkat terhadap minimal 5 responden untuk menutup `NFR-U-01`.
 2. **Prioritas 2 — Celah Kebutuhan Wajib yang Belum Lengkap**:
    - **`FR-M1-03` (EXIF GPS)**: Tambahkan pembacaan tag GPS EXIF ringan (mis. `exif-parser` / parsing JPEG APP1) sebelum re-encode Sharp agar sistem memberi tanda atau menolak bila selisih jarak koordinat foto EXIF dan GPS perangkat terlalu jauh (bila EXIF tersedia).

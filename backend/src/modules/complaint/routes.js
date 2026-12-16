@@ -13,6 +13,8 @@ const upload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024, // 5 MB
     files: 10, // Izinkan hingga 10 berkas agar service dapat memvalidasi "maks 5 foto" dengan respons 422
+    fields: 20,
+    fieldSize: 256 * 1024, // Maks 256 KB per field teks
   },
 });
 

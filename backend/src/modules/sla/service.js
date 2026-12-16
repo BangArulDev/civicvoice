@@ -173,7 +173,11 @@ async function uploadEvidence({ complaintId, file, note, currentUser, ip }) {
     ]);
   }
 
-  const { mainBuffer, thumbBuffer } = await validateAndProcessImage(file.buffer, 'photo');
+  const { mainBuffer, thumbBuffer } = await validateAndProcessImage(
+    file.buffer,
+    'photo',
+    file.mimetype
+  );
 
   const client = await pool.connect();
   const writtenFiles = [];

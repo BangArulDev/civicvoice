@@ -1,11 +1,25 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import RequireRole from '@/components/RequireRole';
-import MapWrapper from '@/components/MapWrapper';
 import { apiFetch, translateIssue } from '@/lib/api';
 import { Button, buttonClasses } from '@/components/ui';
+
+// Muat pembungkus peta secara dinamis hanya di sisi klien setelah komponen formulir tampil
+const MapWrapper = dynamic(() => import('@/components/MapWrapper'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-72 sm:h-80 md:h-96 min-h-[288px] rounded-lg bg-gray-100 border border-gray-200 flex flex-col items-center justify-center text-gray-700 px-4 text-center">
+      <div
+        aria-hidden="true"
+        className="w-8 h-8 border-3 border-emerald-700 border-t-transparent rounded-full animate-spin mb-2"
+      />
+      <span className="text-xs font-medium">Menyiapkan area peta interaktif...</span>
+    </div>
+  ),
+});
 
 export default function BuatAduanPage() {
   return (
@@ -35,8 +49,10 @@ function BuatAduanForm() {
 
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState('');
+  const [shouldLoadMap, setShouldLoadMap] = useState(false);
 
   const [photos, setPhotos] = useState([]);
+  const photosRef = useRef([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -68,6 +84,20 @@ function BuatAduanForm() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((item) => {
+        if (item?.previewUrl) {
+          URL.revokeObjectURL(item.previewUrl);
+        }
+      });
+    };
+  }, []);
+
   const syncLocationState = (nextLoc) => {
     setLocation(nextLoc);
     setLatText(String(nextLoc.lat));
@@ -76,6 +106,7 @@ function BuatAduanForm() {
 
   const handleGetCurrentLocation = () => {
     setLocationError('');
+    setShouldLoadMap(true);
     if (!navigator.geolocation) {
       setLocationError('Perangkat atau browser Anda tidak mendukung fitur geolokasi.');
       return;
@@ -125,6 +156,7 @@ function BuatAduanForm() {
   };
 
   const handleCoordinateInput = (axis, rawValue) => {
+    setShouldLoadMap(true);
     if (axis === 'lat') {
       setLatText(rawValue);
       const parsed = parseFloat(rawValue);
@@ -531,6 +563,7 @@ function BuatAduanForm() {
           </div>
 
           <MapWrapper
+            forceLoad={shouldLoadMap}
             position={[location.lat, location.lng]}
             onLocationChange={handleMapLocationChange}
           />
@@ -576,6 +609,8 @@ function BuatAduanForm() {
                   <img
                     src={item.previewUrl}
                     alt={`Foto bukti aduan ${title.trim() || 'baru'} (${idx + 1})`}
+                    width={160}
+                    height={160}
                     className="w-full h-full object-cover"
                   />
                   <button

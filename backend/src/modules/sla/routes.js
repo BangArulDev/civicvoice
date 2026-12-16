@@ -10,6 +10,8 @@ const upload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024, // 5 MB
     files: 1,
+    fields: 10,
+    fieldSize: 64 * 1024, // Maks 64 KB per field teks
   },
 });
 

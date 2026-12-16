@@ -63,7 +63,8 @@ const createUserSchema = z
       .max(255, 'Email maksimal 255 karakter'),
     password: z
       .string({ required_error: 'Kata sandi wajib diisi' })
-      .min(8, 'Kata sandi minimal 8 karakter'),
+      .min(8, 'Kata sandi minimal 8 karakter')
+      .max(128, 'Kata sandi maksimal 128 karakter'),
     fullName: z
       .string({ required_error: 'Nama lengkap wajib diisi' })
       .trim()

@@ -42,6 +42,8 @@ export default function HomePage() {
             <span>Buat Aduan Sekarang</span>
             <svg
               aria-hidden="true"
+              width="16"
+              height="16"
               className="w-4 h-4"
               fill="none"
               stroke="currentColor"

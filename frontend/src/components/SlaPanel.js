@@ -8,7 +8,7 @@ import SlaCountdown from './SlaCountdown';
 const SLA_STATE_CONFIG = {
   on_track: {
     label: 'On Track',
-    classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   },
   warning: {
     label: 'Warning',

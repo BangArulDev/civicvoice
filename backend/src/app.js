@@ -54,9 +54,9 @@ app.use(
   express.static(config.uploadDir)
 );
 
-// 4. Parsing Request Body (JSON & URL-Encoded) dengan batas ukuran aman (10 MB)
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// 4. Parsing Request Body (JSON & URL-Encoded) dengan batas ukuran aman (1 MB)
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // 5. Pembatasan Laju Permintaan Umum (Rate Limiter)
 // Dikecualikan saat mode test agar tidak menghambat pengujian otomatis

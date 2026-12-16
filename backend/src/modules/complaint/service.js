@@ -71,10 +71,14 @@ async function createComplaint({ data, files, currentUser }) {
     ]);
   }
 
-  // 5. Validasi Magic Bytes & Isi Gambar Setiap Berkas Foto (sebelum transaksi DB)
+  // 5. Validasi MIME, Magic Bytes & Isi Gambar Setiap Berkas Foto (sebelum transaksi DB)
   const processedPhotos = [];
   for (const file of files) {
-    const { mainBuffer, thumbBuffer } = await validateAndProcessImage(file.buffer, 'photos');
+    const { mainBuffer, thumbBuffer } = await validateAndProcessImage(
+      file.buffer,
+      'photos',
+      file.mimetype
+    );
     processedPhotos.push({
       originalname: file.originalname,
       mainBuffer,

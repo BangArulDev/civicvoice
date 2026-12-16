@@ -9,7 +9,10 @@ const createComplaintSchema = z.object({
     .number({ invalid_type_error: 'Kategori aduan harus berupa angka' })
     .int()
     .positive('Kategori aduan tidak valid'),
-  description: z.string().min(1, 'Kronologi atau deskripsi kejadian wajib diisi'),
+  description: z
+    .string()
+    .min(1, 'Kronologi atau deskripsi kejadian wajib diisi')
+    .max(5000, 'Kronologi atau deskripsi maksimal 5000 karakter'),
   lat: z.coerce
     .number({ invalid_type_error: 'Latitude harus berupa angka' })
     .min(-90, 'Latitude harus berada dalam rentang -90 hingga 90')

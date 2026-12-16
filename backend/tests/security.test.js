@@ -618,28 +618,47 @@ describe('Uji Keamanan Otomatis CivicVoice (Langkah 13B)', () => {
       const svgPayload = Buffer.from(
         '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><circle r="10"/></svg>'
       );
+      const heicPayload = Buffer.from([
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63,
+      ]);
       const oversizedPayload = Buffer.alloc(5 * 1024 * 1024 + 1024, 0x41);
 
       const badUploads = [
-        { buf: phpPayload, name: 'shell.jpg', expectedIssue: 'invalid_image_type' },
-        { buf: htmlPayload, name: 'phishing.jpg', expectedIssue: 'invalid_image_type' },
-        { buf: spoofedMagicPhp, name: 'polyglot.jpg', expectedIssue: 'invalid_image_type' },
-        { buf: svgPayload, name: 'xss.svg', expectedIssue: 'invalid_image_type' },
-        { buf: svgPayload, name: 'xss_disguised.jpg', expectedIssue: 'invalid_image_type' },
-        { buf: oversizedPayload, name: 'terlalu_besar.jpg', expectedIssue: 'file_too_large' },
+        { buf: phpPayload, file: 'shell.jpg', expectedIssue: 'invalid_image_type' },
+        { buf: htmlPayload, file: 'phishing.jpg', expectedIssue: 'invalid_image_type' },
+        { buf: spoofedMagicPhp, file: 'polyglot.jpg', expectedIssue: 'invalid_image_type' },
+        { buf: svgPayload, file: 'xss.svg', expectedIssue: 'invalid_image_type' },
+        { buf: svgPayload, file: 'xss_disguised.jpg', expectedIssue: 'invalid_image_type' },
+        {
+          buf: heicPayload,
+          file: { filename: 'foto.heic', contentType: 'image/heic' },
+          expectedIssue: 'invalid_image_type',
+        },
+        { buf: heicPayload, file: 'heic_disguised.jpg', expectedIssue: 'invalid_image_type' },
+        {
+          buf: validPngBuffer,
+          file: { filename: 'spoof_mime.png', contentType: 'image/svg+xml' },
+          expectedIssue: 'invalid_image_type',
+        },
+        {
+          buf: validPngBuffer,
+          file: { filename: 'spoof_heic.png', contentType: 'image/heic' },
+          expectedIssue: 'invalid_image_type',
+        },
+        { buf: oversizedPayload, file: 'terlalu_besar.jpg', expectedIssue: 'file_too_large' },
       ];
 
       for (const item of badUploads) {
         const res = await request(app)
           .post('/api/v1/complaints')
           .set('Authorization', `Bearer ${wargaAToken}`)
-          .field('title', `Upload Berbahaya ${item.name}`)
+          .field('title', 'Upload Berbahaya')
           .field('categoryId', categoryId)
           .field('description', 'Pengujian penolakan berkas berbahaya')
           .field('lat', -7.0881)
           .field('lng', 110.9167)
           .field('accuracyM', 10)
-          .attach('photos', item.buf, item.name);
+          .attach('photos', item.buf, item.file);
 
         expect(res.status).toBe(422);
         expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -719,6 +738,13 @@ describe('Uji Keamanan Otomatis CivicVoice (Langkah 13B)', () => {
       expect(savedBytes[0]).toBe(0xff);
       expect(savedBytes[1]).toBe(0xd8);
       expect(savedBytes[2]).toBe(0xff);
+
+      const thumbFilePath = savedFilePath.replace(/\.jpg$/, '_thumb.jpg');
+      expect(fs.existsSync(thumbFilePath)).toBe(true);
+      const thumbBytes = fs.readFileSync(thumbFilePath);
+      expect(thumbBytes[0]).toBe(0xff);
+      expect(thumbBytes[1]).toBe(0xd8);
+      expect(thumbBytes[2]).toBe(0xff);
 
       // Unduhan via HTTP disajikan sebagai image/jpeg dengan nosniff
       const fileHttpRes = await request(app).get(photoUrl);
