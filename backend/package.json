@@ -13,6 +13,8 @@
     "seed": "node src/db/seeds/index.js",
     "seed:boundary": "node src/db/seeds/seed-boundary.js",
     "seed:demo": "node src/db/seeds/seed-demo.js",
+    "seed:load": "node scripts/seed-load.js",
+    "seed:load:clean": "node scripts/seed-load.js --clean",
     "sla:check": "node src/modules/sla/runCheckCli.js",
     "load:public": "k6 run tests/load/public-dashboard.js",
     "load:api": "k6 run tests/load/api-read.js"
