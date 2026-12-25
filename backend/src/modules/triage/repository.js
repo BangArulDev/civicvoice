@@ -133,6 +133,20 @@ async function findActiveCategoryById(categoryId, client = pool) {
 }
 
 /**
+ * Mencari kategori aktif berdasarkan nama (dipakai oleh klasifikasi kata kunci).
+ */
+async function findActiveCategoryByName(name, client = pool) {
+  const query = `
+    SELECT id, name
+    FROM categories
+    WHERE name = $1 AND is_active = TRUE
+    LIMIT 1;
+  `;
+  const { rows } = await client.query(query, [name]);
+  return rows[0] || null;
+}
+
+/**
  * Mengambil seluruh daftar SKPD aktif diurutkan menurut nama (ASC).
  */
 async function findAllActiveSkpd() {
@@ -395,6 +409,7 @@ module.exports = {
   findComplaintByIdForUpdate,
   findComplaintDetailById,
   findActiveCategoryById,
+  findActiveCategoryByName,
   findAllActiveSkpd,
   findActiveSkpdById,
   updateComplaintVerification,

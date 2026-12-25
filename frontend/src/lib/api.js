@@ -17,6 +17,8 @@ export const ISSUE_TRANSLATIONS = {
     'Maksimal 5 berkas foto bukti aduan yang diperbolehkan',
   file_too_large:
     'Ukuran berkas melebihi batas maksimal 5 MB per foto',
+  photo_location_mismatch:
+    'Foto diambil lebih dari 1 km dari titik lokasi aduan. Periksa titik di peta atau ganti foto',
   email_already_registered:
     'Alamat email ini sudah terdaftar dalam sistem',
 };

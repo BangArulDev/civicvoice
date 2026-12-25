@@ -5,10 +5,14 @@ const pool = require('../../db/pool');
 const config = require('../../common/config');
 const { validationError, notFound, forbidden } = require('../../common/errors');
 const { validateAndProcessImage } = require('../../common/imageValidator');
+const { distanceInMeters } = require('../../common/exifGps');
 const cryptoHelper = require('../../common/crypto');
 const triageService = require('../triage/service');
 const slaService = require('../sla/service');
 const complaintRepository = require('./repository');
+
+// Jarak maksimal antara lokasi aduan dan lokasi GPS pada EXIF foto (FR-M1-03)
+const MAX_PHOTO_DISTANCE_M = 1000;
 
 function formatComplaintResponse(row) {
   return {
@@ -31,6 +35,22 @@ function formatComplaintResponse(row) {
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
   };
+}
+
+// Catatan riwayat awal; penyesuaian kategori ditulis agar terlihat oleh warga dan operator
+function buildCreatedNote(selectedCategory, finalCategory) {
+  const note = 'Aduan berhasil dibuat oleh warga';
+  if (finalCategory.id === selectedCategory.id) return note;
+  return `${note}. Kategori disesuaikan otomatis dari "${selectedCategory.name}" ke "${finalCategory.name}" berdasarkan kata kunci`;
+}
+
+// Foto tanpa lokasi EXIF dilewati karena banyak HP dan aplikasi menghapusnya
+function assertPhotoNearLocation(gps, location) {
+  if (gps && distanceInMeters(gps, location) > MAX_PHOTO_DISTANCE_M) {
+    throw validationError('Lokasi pengambilan foto terlalu jauh dari titik lokasi aduan', [
+      { field: 'photos', issue: 'photo_location_mismatch' },
+    ]);
+  }
 }
 
 async function createComplaint({ data, files, currentUser }) {
@@ -71,14 +91,15 @@ async function createComplaint({ data, files, currentUser }) {
     ]);
   }
 
-  // 5. Validasi MIME, Magic Bytes & Isi Gambar Setiap Berkas Foto (sebelum transaksi DB)
+  // 5. Validasi MIME, Magic Bytes, Isi Gambar & Lokasi EXIF Setiap Berkas Foto (sebelum transaksi DB)
   const processedPhotos = [];
   for (const file of files) {
-    const { mainBuffer, thumbBuffer } = await validateAndProcessImage(
+    const { mainBuffer, thumbBuffer, gps } = await validateAndProcessImage(
       file.buffer,
       'photos',
       file.mimetype
     );
+    assertPhotoNearLocation(gps, { lat: data.lat, lng: data.lng });
     processedPhotos.push({
       originalname: file.originalname,
       mainBuffer,
@@ -107,7 +128,14 @@ async function createComplaint({ data, files, currentUser }) {
     reporterIdentityEnc = null;
   }
 
-  // 7. Eksekusi Transaksi Basis Data & Pemrosesan Berkas Gambar
+  // 7. Klasifikasi Kategori Otomatis dari Pilihan Warga & Kata Kunci (FR-M2-01)
+  const finalCategory = await triageService.classifyComplaintCategory({
+    selectedCategory: category,
+    title: data.title,
+    description: data.description,
+  });
+
+  // 8. Eksekusi Transaksi Basis Data & Pemrosesan Berkas Gambar
   const client = await pool.connect();
   let createdComplaintDir = null;
 
@@ -118,7 +146,7 @@ async function createComplaint({ data, files, currentUser }) {
     const ticketNo = await complaintRepository.generateTicketNo(client);
 
     // b. Ambil usulan dinas (SKPD) yang membidangi kategori aduan ini
-    const suggestedSkpdId = await complaintRepository.getSuggestedSkpdId(data.categoryId, client);
+    const suggestedSkpdId = await complaintRepository.getSuggestedSkpdId(finalCategory.id, client);
 
     // c. Simpan aduan utama ke tabel complaints
     const createdComplaint = await complaintRepository.insertComplaint(
@@ -127,7 +155,7 @@ async function createComplaint({ data, files, currentUser }) {
         reporterId,
         reporterIdentityEnc,
         isAnonymous,
-        categoryId: data.categoryId,
+        categoryId: finalCategory.id,
         title: data.title,
         description: data.description,
         lng: data.lng,
@@ -174,7 +202,7 @@ async function createComplaint({ data, files, currentUser }) {
         complaintId,
         status: 'baru',
         changedBy: reporterId,
-        note: 'Aduan berhasil dibuat oleh warga',
+        note: buildCreatedNote(category, finalCategory),
       },
       client
     );

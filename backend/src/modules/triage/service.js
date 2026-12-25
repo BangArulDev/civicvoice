@@ -2,6 +2,7 @@ const pool = require('../../db/pool');
 const { conflict, forbidden, notFound, validationError } = require('../../common/errors');
 const notifierService = require('../notifier/service');
 const triageRepository = require('./repository');
+const { classifyCategoryName } = require('./categoryClassifier');
 
 function toIsoString(value) {
   if (!value) return null;
@@ -72,6 +73,23 @@ function formatSkpdTask(row) {
         ? parseInt(row.remaining_seconds, 10)
         : null,
   };
+}
+
+/**
+ * Mengelompokkan aduan baru berdasarkan kategori pilihan warga dan kata kunci (FR-M2-01).
+ * Mengembalikan kategori pilihan warga bila tidak ada kategori lain yang lebih jelas.
+ */
+async function classifyComplaintCategory({ selectedCategory, title, description }) {
+  const name = classifyCategoryName({
+    selectedName: selectedCategory.name,
+    title,
+    description,
+  });
+  if (name === selectedCategory.name) return selectedCategory;
+
+  // Kategori hasil klasifikasi bisa saja sudah dinonaktifkan di database
+  const category = await triageRepository.findActiveCategoryByName(name);
+  return category || selectedCategory;
 }
 
 async function getTriageQueue({ page = 1, limit = 20 }) {
@@ -491,6 +509,7 @@ async function getActiveDispositionByComplaintId(complaintId) {
 }
 
 module.exports = {
+  classifyComplaintCategory,
   getTriageQueue,
   verifyComplaint,
   disposeComplaint,

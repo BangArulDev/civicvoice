@@ -1,5 +1,6 @@
 const sharp = require('sharp');
 const { validationError } = require('./errors');
+const { readGpsFromExif } = require('./exifGps');
 
 // Sesuai kontrak OpenAPI & SRS FR-M1-07, hanya menerima JPEG dan PNG (menolak HEIC/HEIF, SVG, WebP, dll.)
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png']);
@@ -39,11 +40,12 @@ function isValidImageMagicBytes(buffer) {
  * Memvalidasi MIME, magic bytes, dan isi biner gambar secara menyeluruh (decoding Sharp)
  * serta menghasilkan buffer gambar utama (maks 1600px) dan thumbnail (maks 320px) berformat JPEG.
  * Re-encoding otomatis menghapus metadata EXIF dan menetralkan payload berbahaya.
+ * Lokasi GPS dibaca sebelum EXIF hilang dan hanya dipakai untuk validasi, tidak disimpan.
  *
  * @param {Buffer} buffer - Buffer berkas yang diunggah
  * @param {string} [fieldName='photos'] - Nama field untuk pesan error validasi
  * @param {string} [mimetype] - Tipe MIME berkas dari Multer
- * @returns {Promise<{ mainBuffer: Buffer, thumbBuffer: Buffer }>}
+ * @returns {Promise<{ mainBuffer: Buffer, thumbBuffer: Buffer, gps: { lat: number, lng: number } | null }>}
  */
 async function validateAndProcessImage(buffer, fieldName = 'photos', mimetype) {
   const invalidError = () =>
@@ -80,7 +82,7 @@ async function validateAndProcessImage(buffer, fieldName = 'photos', mimetype) {
         .toBuffer(),
     ]);
 
-    return { mainBuffer, thumbBuffer };
+    return { mainBuffer, thumbBuffer, gps: readGpsFromExif(metadata.exif) };
   } catch (err) {
     if (err && err.code === 'VALIDATION_ERROR') {
       throw err;
