@@ -1,175 +1,159 @@
-# Skrip Panduan Demonstrasi MVP CivicVoice (Durasi: 5 Menit)
+# Skrip Demo CivicVoice (7 Menit)
 
-Dokumen ini memuat panduan langkah demi langkah demonstrasi sistem **CivicVoice** (Platform Pengaduan Publik Berbasis Geotagging Kabupaten Grobogan) di hadapan dosen penguji. Dirancang padat, runtut, dan terstruktur dengan estimasi total waktu tepat **5 menit**.
+Satu aduan diikuti dari awal sampai akhir: warga melapor, operator memverifikasi, SKPD menyelesaikan, lalu publik melihat hasilnya.
+
+| Waktu | Bagian | Layar | Yang ditunjukkan |
+|---|---|---|---|
+| 00:00 - 00:30 | 1. Pembukaan | Beranda | Tujuan dan teknologi |
+| 00:30 - 02:00 | 2. Warga melapor | Buat Aduan | Validasi wilayah, foto, kategori otomatis |
+| 02:00 - 03:00 | 3. Operator | Antrean Operator | Verifikasi, disposisi, mulai SLA |
+| 03:00 - 04:30 | 4. Petugas SKPD | Tugas Saya | Progres dan bukti penyelesaian |
+| 04:30 - 05:10 | 5. Kembali ke warga | Notifikasi, Lacak Aduan | Riwayat dan foto bukti |
+| 05:10 - 06:10 | 6. Dashboard publik | Transparansi | Heatmap, kepatuhan SLA, sebelum dan sesudah |
+| 06:10 - 07:00 | 7. Penutup | Terminal, RTM | Pengujian dan status kebutuhan |
+
+**Kalau hanya diberi 5 menit:** lewati percobaan titik Semarang (langkah 3-4 bagian 2) dan bagian 5, lalu persingkat bagian 7 menjadi satu kalimat.
 
 ---
 
-## Ringkasan Alur Waktu (Timeline)
+## Persiapan (sebelum giliran presentasi)
 
-| Waktu | Bagian | Fokus Demonstrasi |
+- [ ] Segarkan 60 aduan simulasi pada hari demo, supaya sisa waktu SLA masih masuk akal. Perintah ini hanya mengganti aduan bernomor `CVD-`:
+
+```bash
+cd ~/civicvoice/backend && npm run seed:demo
+```
+
+- [ ] Jalankan seluruh tes, lalu biarkan hasilnya terbuka untuk bagian 7:
+
+```bash
+cd ~/civicvoice/backend && npm test
+```
+
+- [ ] Jalankan backend (terminal 1):
+
+```bash
+cd ~/civicvoice/backend && npm run dev
+```
+
+- [ ] Jalankan frontend versi produksi (terminal 2), karena lebih cepat daripada mode dev:
+
+```bash
+cd ~/civicvoice/frontend && npm run build && npm start
+```
+
+- [ ] Login ke tiga akun di **tiga profil browser terpisah** (misalnya Chrome, Edge, dan jendela penyamaran), supaya tidak perlu keluar-masuk akun saat demo:
+
+| Jendela | Akun | Halaman awal |
 |---|---|---|
-| **00:00 - 00:45** | Bagian 1 | Pembukaan & Kesiapan Layanan (Terminal Ubuntu WSL 2) |
-| **00:45 - 01:45** | Bagian 2 | Portal Warga: Pembuatan Aduan Geotagging & Foto |
-| **01:45 - 02:30** | Bagian 3 | Validasi Spasial Batas Grobogan (Penolakan Titik Luar) |
-| **02:30 - 03:15** | Bagian 4 | Transparansi Pelapor: Menu "Aduan Saya" & "Lacak Aduan" |
-| **03:15 - 04:15** | Bagian 5 | Portal Operator: Antrean Triase FIFO & Sebaran 8 Kecamatan |
-| **04:15 - 05:00** | Bagian 6 | Integritas Rekayasa Perangkat Lunak: Git, Docs, & Testing |
+| A | `warga.demo@gmail.com` | Beranda |
+| B | `operator@civicvoice.grobo.go.id` | Antrean Operator |
+| C | `petugas.dpu@civicvoice.grobo.go.id` | Tugas Saya |
+
+Kata sandi semua akun adalah nilai `SEED_USER_PASSWORD` di `.env`. Akun admin (`admin@civicvoice.grobo.go.id`) hanya dipakai kalau dosen bertanya.
+
+- [ ] Siapkan dua foto JPEG atau PNG di bawah 5 MB: jalan rusak dan jalan yang sudah diperbaiki. Pakai foto tanpa data lokasi (misalnya tangkapan layar), karena foto aduan yang diambil lebih dari 1 km dari titik aduan akan ditolak.
+- [ ] Latihan sekali penuh dengan stopwatch. Setelah itu ketik `rs` lalu Enter di terminal backend, karena satu akun hanya boleh mencoba mengirim 5 aduan per jam.
 
 ---
 
-## Langkah Demi Langkah Demonstrasi
+## 1. Pembukaan (00:00 - 00:30)
 
-### Bagian 1: Pembukaan & Kesiapan Layanan (Menit 00:00 - 00:45)
+**Layar:** jendela A, Beranda.
 
-* **Apa yang Dibuka**: Jendela terminal Ubuntu (WSL 2) terbagi dua atau browser yang siap menampilkan server.
-* **Apa yang Diklik / Dijalankan**:
-  ```bash
-  sudo service postgresql status
-  ```
-  Tunjukkan dua tab terminal yang sedang menjalankan server:
-  - Tab 1: Server Backend API di port `3000` (`npm run dev`).
-  - Tab 2: Server Frontend Next.js di port `3001` (`npm run dev`).
-* **Apa yang Diucapkan**:
-  > *"Selamat pagi/siang Bapak/Ibu dosen penguji. Saya Amrully Arun Hadi, mempresentasikan proyek CivicVoice, platform pengaduan publik berbasis geotagging untuk wilayah Kabupaten Grobogan, Jawa Tengah.*
-  >
-  > *Sistem ini dibangun dengan Node.js Express, basis data spasial PostgreSQL PostGIS, dan Next.js. Seluruh infrastruktur telah aktif di lingkungan WSL 2: PostgreSQL PostGIS berjalan, backend API aktif pada port 3000, dan frontend Next.js pada port 3001."*
-* **Hasil yang Harus Terlihat**:
-  - Terminal menampilkan PostgreSQL dalam status `online/running`.
-  - Backend API Express siap melayani permintaan pada `http://localhost:3000/api/v1`.
-  - Frontend Next.js siap diakses pada `http://localhost:3001`.
+> "Selamat pagi Bapak/Ibu. Saya Amrully Arun Hadi. CivicVoice adalah platform pengaduan publik berbasis lokasi untuk Kabupaten Grobogan. Backend-nya Node.js dan Express, basis datanya PostgreSQL dengan PostGIS, dan frontend-nya Next.js. Saya akan mengikuti satu aduan dari dilaporkan sampai selesai."
 
----
+## 2. Warga melapor (00:30 - 02:00)
 
-### Bagian 2: Portal Warga & Pembuatan Aduan Geotagging (Menit 00:45 - 01:45)
+**Layar:** jendela A, menu **Buat Aduan**.
 
-* **Apa yang Dibuka**: Browser pada alamat `http://localhost:3001`.
-* **Apa yang Diklik**:
-  1. Klik tombol **"Masuk"** di kanan atas navbar.
-  2. Isi email `warga.demo@gmail.com` dan kata sandi `Password123!`, lalu klik **"Masuk"**.
-  3. Setelah dialihkan ke beranda, klik menu **"Buat Aduan"** (`/aduan/baru`).
-  4. Pilih Kategori: **"Jalan Rusak"**.
-  5. Masukkan Judul: *"Aspal Berlubang Parah di Depan Pasar Purwodadi"*.
-  6. Masukkan Kronologi: *"Permukaan aspal terkelupas sedalam 15 cm, membahayakan pengendara motor saat malam hari."*
-  7. Tunjukkan peta Leaflet: titik GPS otomatis terdeteksi atau geser pin ke pusat Purwodadi (`lat: -7.0881, lng: 110.9167`).
-  8. Unggah satu berkas foto bukti aduan (format JPG/PNG).
-  9. Klik tombol **"Kirim Aduan"**.
-* **Apa yang Diucapkan**:
-  > *"Pertama, saya login sebagai warga terdaftar. Pada modul Buat Aduan, warga dapat menyampaikan aspirasi dengan koordinat spasial presisi dan foto bukti.*
-  >
-  > *Foto yang diunggah otomatis disanitasi dari metadata EXIF sensitif dan dikompresi menjadi ukuran optimal menggunakan pustaka Sharp di sisi backend. Saat formulir dikirim, sistem secara atomik di dalam satu transaksi membuat nomor tiket urut harian unik."*
-* **Hasil yang Harus Terlihat**:
-  - Muncul notifikasi sukses warna hijau: *"Aduan Berhasil Dikirim"*.
-  - Tertera nomor tiket resmi berformat `CV-YYYYMMDD-NNNN` (misal `CV-20261116-0001`).
+1. Isi formulir. Kategorinya **sengaja dipilih salah**:
+   - Judul: `Jalan berlubang di depan Pasar Purwodadi`
+   - Kategori: **Sampah Menumpuk**
+   - Kronologi: `Aspal amblas sedalam 15 cm dan membahayakan pengendara motor.`
+2. Unggah foto jalan rusak.
+3. Isi titik di Semarang: Latitude `-6.9667`, Longitude `110.4203`. Klik **Kirimkan Aduan Sekarang**.
+4. Tunjukkan pesan merah bahwa lokasi berada di luar wilayah Kabupaten Grobogan.
+5. Ganti titik ke Purwodadi: Latitude `-7.0881`, Longitude `110.9167`. Kirim lagi.
+6. Muncul **Aduan Berhasil Terkirim!** Catat nomor tiketnya, lalu klik **Lacak Aduan Ini**.
+7. Tunjukkan catatan pertama di Linimasa Penanganan: kategori disesuaikan dari "Sampah Menumpuk" ke "Jalan Rusak".
 
----
+> "Titik di Semarang ditolak karena server memeriksa lokasi terhadap batas wilayah Grobogan dengan PostGIS."
+>
+> "Tadi saya sengaja salah memilih kategori. Sistem membaca kata kunci seperti 'berlubang' dan 'aspal', lalu memindahkannya ke Jalan Rusak. Perubahannya tercatat, dan operator tetap bisa mengoreksi. Kalau foto punya data GPS, sistem juga membandingkannya dengan titik aduan, lalu data itu dihapus dari foto yang disimpan."
 
-### Bagian 3: Validasi Spasial Batas Grobogan (Menit 01:45 - 02:30)
+## 3. Operator memverifikasi (02:00 - 03:00)
 
-* **Apa yang Dibuka**: Tetap di halaman **"Buat Aduan"** (`http://localhost:3001/aduan/baru`).
-* **Apa yang Diklik**:
-  1. Isi formulir secara cepat: Kategori *"Sampah Menumpuk"*, Judul *"Uji Coba Titik Luar Wilayah"*, Deskripsi *"Pengujian koordinat luar"*.
-  2. Pada peta Leaflet, geser pin lokasi jauh ke arah barat ke wilayah Kota Semarang (misalnya titik koordinat `lat: -6.9667, lng: 110.4203`).
-  3. Lampirkan berkas foto sembarang.
-  4. Klik tombol **"Kirim Aduan"**.
-* **Apa yang Diucapkan**:
-  > *"Keunggulan utama CivicVoice adalah validasi batas wilayah administratif spasial secara native di tingkat basis data.*
-  >
-  > *Jika pelapor menggeser pin ke luar batas Kabupaten Grobogan—misalnya ke Kota Semarang—sistem backend langsung menolaknya dengan kode status HTTP 422 Unprocessable Entity. Validasi ini memanfaatkan fungsi spasial PostGIS `ST_Covers` terhadap poligon batas administratif resmi dari OpenStreetMap yang telah disanitasi menggunakan `ST_MakeValid`."*
-* **Hasil yang Harus Terlihat**:
-  - Formulir menolak pengiriman dan menampilkan kotak pesan error merah:
-    `"VALIDATION_ERROR: Koordinat berada di luar wilayah layanan Kabupaten Grobogan (issue: out_of_service_area)"`.
+**Layar:** jendela B, **Antrean Operator**. Muat ulang halaman.
 
----
+1. Buka halaman terakhir antrean, karena aduan terlama tampil lebih dulu. Klik **Detail** pada aduan tadi.
+2. Kategori sudah **Jalan Rusak**. Ubah prioritas menjadi **3 - Tinggi**, lalu klik **Verifikasi**.
+3. Di panel disposisi, SKPD sudah terisi **Dinas Pekerjaan Umum (Usulan Sistem)**. Klik **Disposisikan**.
+4. Tunjukkan tenggat SLA 72 jam yang muncul.
 
-### Bagian 4: Transparansi Pelapor: Menu "Aduan Saya" & "Lacak Aduan" (Menit 02:30 - 03:15)
+> "Operator memeriksa aduan, menentukan prioritas, lalu meneruskannya ke dinas yang diusulkan sistem berdasarkan kategori. Begitu didisposisikan, hitungan SLA 72 jam langsung berjalan."
 
-* **Apa yang Dibuka**: Navbar aplikasi.
-* **Apa yang Diklik**:
-  1. Klik menu **"Aduan Saya"** (`/aduan-saya`): perlihatkan daftar aduan milik akun warga yang baru saja dibuat.
-  2. Buka menu **"Lacak Aduan"** (`/lacak`).
-  3. Masukkan nomor tiket yang baru dibuat (atau nomor tiket demo simulasi seperti `CVD-0001`), lalu klik tombol **"Cari Aduan"**.
-* **Apa yang Diucapkan**:
-  > *"Warga dapat memantau aduan pribadinya secara langsung melalui menu 'Aduan Saya'.*
-  >
-  > *Selain itu, untuk menjamin akuntabilitas publik, tersedia fitur 'Lacak Aduan' berbasis nomor tiket tanpa mewajibkan login. Masyarakat dapat melihat rincian progres penanganan, foto bukti lapangan, serta riwayat tahapan status yang transparan mulai dari baru, diverifikasi, diproses, hingga selesai."*
-* **Hasil yang Harus Terlihat**:
-  - Halaman menampilkan kartu detail aduan lengkap: badge status, instansi pembidang, koordinat titik pada peta, dan urutan kronologi waktu (*timeline*) pada tabel riwayat status.
+## 4. Petugas SKPD menangani (03:00 - 04:30)
 
----
+**Layar:** jendela C, **Tugas Saya**. Muat ulang halaman.
 
-### Bagian 5: Portal Operator: Antrean Triase FIFO & Sebaran 8 Kecamatan (Menit 03:15 - 04:15)
+1. Saring status **Didisposisi**, lalu buka **Detail** aduan tadi. Tunjukkan panel **Status SLA (72 Jam)**.
+2. Klik **Terima Tugas**, lalu konfirmasi.
+3. Klik **Mulai Proses**, lalu konfirmasi.
+4. Tunjukkan tombol **Tandai Selesai** yang masih terkunci dengan pesan "Unggah minimal satu foto bukti terlebih dahulu".
+5. Pilih foto jalan yang sudah diperbaiki, lalu klik **Unggah Bukti**.
+6. Klik **Tandai Selesai**, lalu konfirmasi.
 
-* **Apa yang Dibuka**: Menu autentikasi navbar.
-* **Apa yang Diklik**:
-  1. Klik tombol **"Keluar"** (Logout) dari akun warga.
-  2. Klik **"Masuk"**, masukkan akun operator: `operator.demo@gmail.com` dan kata sandi `Password123!`.
-  3. Klik menu **"Antrean Operator"** (`/operator/antrean`).
-  4. Gulir daftar antrean triase yang menampilkan data aduan hasil seeder demo.
-* **Apa yang Diucapkan**:
-  > *"Sekarang saya beralih peran (RBAC) sebagai Operator. Di portal operator, terdapat antrean triase berprinsip First-In First-Out (FIFO) yang memprioritaskan aduan terlama.*
-  >
-  > *Untuk keperluan demo MVP ini, telah disiapkan 60 data aduan simulasi yang tersebar di 8 kecamatan utama Grobogan: Purwodadi, Godong, Gubug, Toroh, Wirosari, Pulokulon, Geyer, dan Tawangharjo.*
-  >
-  > *Setiap item antrean telah dilengkapi thumbnail foto instan, usulan dinas (SKPD) terkait secara otomatis, serta perlindungan privasi di mana identitas pelapor anonim sama sekali tidak diekspos ke antarmuka triase."*
-* **Hasil yang Harus Terlihat**:
-  - Daftar antrean aduan `CVD-XXXX` dengan thumbnail foto Sharp yang jernih.
-  - Kolom nama SKPD usulan (misal: *Dinas Pekerjaan Umum*, *Dinas Lingkungan Hidup*).
-  - Paginasi antrean berjalan rapi.
+> "Petugas hanya melihat aduan milik dinasnya. Status harus berurutan, dan aduan tidak bisa ditutup tanpa foto bukti. Aturan ini diperiksa di server, bukan hanya di tampilan. Kalau salah alamat, petugas bisa mengembalikannya ke operator."
+
+## 5. Kembali ke warga (04:30 - 05:10)
+
+**Layar:** jendela A. Muat ulang halaman supaya notifikasi terbaru langsung tampil.
+
+1. Klik ikon lonceng dan tunjukkan notifikasi perubahan status.
+2. Buka **Lacak Aduan**, masukkan nomor tiket, lalu klik **Lacak Status**.
+3. Tunjukkan linimasa lengkap dan foto bukti penyelesaian.
+
+> "Warga menerima notifikasi setiap kali status berubah. Siapa pun yang punya nomor tiket bisa melacaknya tanpa login, dan identitas pelapor tidak ditampilkan."
+
+## 6. Dashboard publik (05:10 - 06:10)
+
+**Layar:** jendela A, menu **Transparansi**.
+
+1. Tunjukkan kartu ringkasan dan peta panas.
+2. Tunjukkan **Kepatuhan SLA per SKPD**.
+3. Di **Aduan Selesai Terbaru**, klik **Detail** pada aduan tadi. Tunjukkan foto **Sebelum** dan **Sesudah**.
+
+> "Halaman ini terbuka untuk umum. Peta panas menggabungkan titik per kotak sekitar 500 meter, dan lokasi di halaman detail dibulatkan sekitar 110 meter untuk melindungi privasi pelapor. Kepatuhan SLA menunjukkan dinas mana yang menyelesaikan aduan tepat waktu."
+>
+> "Selain aduan yang baru saja saya buat, data di sini adalah data simulasi."
+
+Angka ringkasan dan peta disimpan sementara selama 60 detik, jadi bisa belum menghitung aduan yang baru selesai. Daftar aduan selesai langsung terbaru.
+
+## 7. Penutup (06:10 - 07:00)
+
+**Layar:** hasil `npm test`, lalu `docs/rtm-ringkasan.md`.
+
+> "Setiap modul dipisah menjadi routes, controller, service, dan repository. Fitur backend diuji otomatis dengan Jest, dan hasil terakhirnya ada di layar ini."
+>
+> "Dari 55 kebutuhan di SRS, 47 sudah terpenuhi, termasuk semua kebutuhan fungsional yang wajib. Yang tersisa terutama pengujian lapangan dan HTTPS saat deployment. Terima kasih, saya siap menjawab pertanyaan."
+
+Sebelum demo, cocokkan angka 47 dan daftar sisanya dengan `docs/rtm-ringkasan.md`.
 
 ---
 
-### Bagian 6: Kerapian Rekayasa Perangkat Lunak, Git, & Dokumen Arsitektur (Menit 04:15 - 05:00)
+## Rencana Cadangan
 
-* **Apa yang Dibuka**: Terminal Ubuntu & teks editor / folder proyek.
-* **Apa yang Diklik / Dijalankan**:
-  1. Tampilkan riwayat commit Git di terminal:
-     ```bash
-     git log --oneline -n 6
-     ```
-  2. Tampilkan isi folder `docs/`:
-     ```bash
-     ls -l docs/
-     ```
-     (Tunjukkan berkas `SRS.docx`, `SAD.docx`, dan kontrak API `openapi.yaml`).
-  3. Jalankan pengujian unit/integrasi otomatis:
-     ```bash
-     npm test
-     ```
-* **Apa yang Diucapkan**:
-  > *"Sebagai penutup, pengembangan CivicVoice mematuhi standar rekayasa perangkat lunak yang ketat:*
-  >
-  > *1. Seluruh kode backend mengikuti pola modular Routes - Controller - Service - Repository.*
-  > *2. Riwayat Git menggunakan Conventional Commits secara konsisten (feat, fix, docs, test).*
-  > *3. Seluruh endpoint mematuhi kontrak API pada openapi.yaml dan dokumen SRS/SAD.*
-  > *4. Rangkaian uji otomatis Jest dan Supertest mencakup pengujian Health, Autentikasi, Pelaporan Geotagging, Triase, hingga Verifikasi Batas Spasial dengan status 100% lulus (PASS).*
-  >
-  > *Demikian presentasi demo MVP CivicVoice. Terima kasih atas perhatian Bapak/Ibu dosen penguji, saya siap menerima masukan dan tanya jawab."*
-* **Hasil yang Harus Terlihat**:
-  - Output `git log` rapi dan deskriptif.
-  - Seluruh test suites Jest berstatus **PASS** (warna hijau).
+**Backend atau database tidak merespons.** Jalankan perintah ini, lalu muat ulang browser:
 
----
+```bash
+sudo service postgresql restart; fuser -k 3000/tcp; cd ~/civicvoice/backend && npm run dev
+```
 
-## Rencana Cadangan (Contingency Plan jika Terjadi Kendala Teknis)
+**Peta abu-abu karena internet lambat.** Gambar peta diambil dari OpenStreetMap, tetapi koordinat tetap bisa diketik dan validasi wilayah tetap berjalan di server. Lanjutkan demo seperti biasa.
 
-Jika saat pelaksanaan demo langsung di hadapan dosen terjadi kendala teknis tak terduga, lakukan tindakan cadangan berikut:
+**Muncul pesan batas 5 aduan per jam.** Ketik `rs` lalu Enter di terminal backend, lalu kirim ulang.
 
-### Skenario 1: Basis Data atau Server Backend Tidak Merespons
-* **Gejala**: Tampil error `500 Internal Server Error` atau `Network Error` saat membuat aduan.
-* **Tindakan Pemulihan Cepat (< 10 detik)**:
-  Buka tab terminal Ubuntu, jalankan satu baris perintah pemulihan:
-  ```bash
-  sudo service postgresql restart && fuser -k 3000/tcp && cd ~/civicvoice/backend && npm run dev
-  ```
-  Segarkan browser dan ulangi langkah demo.
+**Satu langkah gagal di tengah alur.** Lanjutkan ke bagian 6 dengan aduan simulasi `CVD-` yang sudah selesai.
 
-### Skenario 2: Koneksi Internet Kampus Mati / Sangat Lambat (Peta Abu-Abu)
-* **Gejala**: Peta Leaflet tidak memuat gambar ubin OpenStreetMap.
-* **Solusi & Narasi**:
-  Jelaskan kepada dosen bahwa ubin peta OpenStreetMap memerlukan akses internet publik:
-  > *"Peta Leaflet memanfaatkan tile server OpenStreetMap secara langsung. Walaupun koneksi internet publik lambat, logika koordinat geotagging PostGIS tetap berjalan 100% presisi melalui koordinat latitude dan longitude yang tercatat."*
-  Warga tetap dapat menginput koordinat melalui formulir atau simulasi aduan.
-
-### Skenario 3: Perangkat Keras / Laptop Bermasalah Total
-* **Solusi Cadangan**:
-  Siapkan video rekaman layar (*screen recording*) MP4 berdurasi 5 menit yang mendemokan ke-6 langkah di atas dalam sebuah flashdisk atau Google Drive yang siap diputar sewaktu-waktu di laptop lain.
+**Laptop bermasalah.** Putar rekaman layar demo dari flashdisk atau Google Drive. Rekam saat latihan terakhir.
