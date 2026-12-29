@@ -1,0 +1,197 @@
+{
+    "root_group": {
+        "checks": {
+            "summary status 200": {
+                "id": "14a7af35bdfe9048de5bd6f287362e64",
+                "passes": 19355,
+                "fails": 0,
+                "name": "summary status 200",
+                "path": "::summary status 200"
+            },
+            "summary memuat totalComplaints": {
+                "id": "e81838e68cf85accb7d4fb9a7f868d87",
+                "passes": 19355,
+                "fails": 0,
+                "name": "summary memuat totalComplaints",
+                "path": "::summary memuat totalComplaints"
+            },
+            "heatmap tanpa filter status 200": {
+                "passes": 19355,
+                "fails": 0,
+                "name": "heatmap tanpa filter status 200",
+                "path": "::heatmap tanpa filter status 200",
+                "id": "2da2aec2090a961c3e005e08707afa59"
+            },
+            "heatmap memuat cells": {
+                "fails": 0,
+                "name": "heatmap memuat cells",
+                "path": "::heatmap memuat cells",
+                "id": "8f477636ceefd4651bce3e7553abb9eb",
+                "passes": 19355
+            },
+            "heatmap filter kategori status 200": {
+                "name": "heatmap filter kategori status 200",
+                "path": "::heatmap filter kategori status 200",
+                "id": "7918a824818408a4acca49857090226d",
+                "passes": 19355,
+                "fails": 0
+            },
+            "public complaints status 200": {
+                "fails": 0,
+                "name": "public complaints status 200",
+                "path": "::public complaints status 200",
+                "id": "c0c5e0d6a4e5e7229a183cf928d98d66",
+                "passes": 19355
+            },
+            "public complaints memuat array data": {
+                "name": "public complaints memuat array data",
+                "path": "::public complaints memuat array data",
+                "id": "10428e49e3583fe7ea8cfe3d3e959422",
+                "passes": 19355,
+                "fails": 0
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    },
+    "metrics": {
+        "iteration_duration": {
+            "max": 4427.104773,
+            "p(90)": 2965.1175996,
+            "p(95)": 3086.2961262000003,
+            "avg": 2160.3885343306024,
+            "min": 1022.64918,
+            "med": 2160.184938
+        },
+        "vus": {
+            "value": 3,
+            "min": 3,
+            "max": 500
+        },
+        "vus_max": {
+            "value": 500,
+            "min": 500,
+            "max": 500
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 77421,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 38.78351627393081,
+            "min": 0.150811,
+            "med": 3.706499,
+            "max": 694.543274,
+            "p(90)": 71.518459,
+            "p(95)": 312.196618
+        },
+        "http_req_blocked": {
+            "min": 0.000863,
+            "med": 0.005063,
+            "max": 16.214619,
+            "p(90)": 0.009578,
+            "p(95)": 0.012419,
+            "avg": 0.017774622686351348
+        },
+        "data_received": {
+            "count": 4977034198,
+            "rate": 46333781.45962486
+        },
+        "http_req_connecting": {
+            "avg": 0.010312389312977099,
+            "min": 0,
+            "med": 0,
+            "max": 15.993793,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "checks": {
+            "passes": 135485,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_duration": {
+            "max": 694.543274,
+            "p(90)": 71.518459,
+            "p(95)": 312.196618,
+            "avg": 38.78351627393081,
+            "min": 0.150811,
+            "med": 3.706499
+        },
+        "http_req_duration{endpoint:summary}": {
+            "avg": 4.611098174631898,
+            "min": 0.150811,
+            "med": 1.786305,
+            "max": 246.646011,
+            "p(90)": 10.562959200000002,
+            "p(95)": 15.169441999999998,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "http_reqs": {
+            "count": 77421,
+            "rate": 720.7520687374663
+        },
+        "iterations": {
+            "count": 19355,
+            "rate": 180.18568980526805
+        },
+        "http_req_receiving": {
+            "med": 0.111572,
+            "max": 32.619065,
+            "p(90)": 0.251053,
+            "p(95)": 0.316409,
+            "avg": 0.16339018572480357,
+            "min": 0.015141
+        },
+        "http_req_waiting": {
+            "avg": 38.599732487361294,
+            "min": 0.124772,
+            "med": 3.470093,
+            "max": 694.45718,
+            "p(90)": 71.420005,
+            "p(95)": 312.105869
+        },
+        "http_req_sending": {
+            "avg": 0.020393600844732015,
+            "min": 0.002406,
+            "med": 0.013276,
+            "max": 11.031952,
+            "p(90)": 0.030639,
+            "p(95)": 0.049166
+        },
+        "data_sent": {
+            "rate": 70093.04326217556,
+            "count": 7529182
+        },
+        "http_req_duration{endpoint:heatmap}": {
+            "avg": 5.143744480831796,
+            "min": 0.48352,
+            "med": 2.440254,
+            "max": 453.111121,
+            "p(90)": 9.081497899999999,
+            "p(95)": 12.98276634999999,
+            "thresholds": {
+                "p(95)<3000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        }
+    },
+    "setup_data": {
+        "categoryId": "9"
+    }
+}

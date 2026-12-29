@@ -1,0 +1,8 @@
+Skenario : public-10k
+Waktu    : 2026-12-29 17:53:48 +0700
+Commit   : f98e965
+CPU      : 12th Gen Intel(R) Core(TM) i7-12650H (16 thread)
+RAM      : 3.7Gi
+Node.js  : v26.13.0
+k6       : k6 v2.3.0+dirty (commit/e088784614-dirty, go1.27.1, linux/amd64)
+Ringkasan: {"totalComplaints":9551,"resolvedPercent":42.12,"avgResolutionHours":25.12,"slaCompliance":[{"skpdId":2,"skpdName":"Dina

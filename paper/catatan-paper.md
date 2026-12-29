@@ -1,14 +1,15 @@
 # Catatan Draft Paper CivicVoice
 
+Versi terbaru paper ada di Google Docs. Berkas `.docx` di folder ini adalah draft awal dan tidak diperbarui.
+
 Berkas ini untuk penulis, bukan bagian dari paper.
 
 ## 1. Asal angka
 
 | Angka di paper | Bukti |
 |---|---|
-| Tabel 3, kolom API baca | `backend/tests/load/hasil-api.json` |
-| Tabel 3, kolom data demo | `backend/tests/load/hasil-public.json` |
-| Tabel 3, kolom 10.072 aduan | `backend/tests/load/hasil-public-10k.json` |
+| Tabel 3 (median dari tiga uji) | `backend/tests/load/hasil-ulang/*.json` |
+| Pembanding 738,87 ms dan 1.117,07 ms | `backend/tests/load/hasil-public-10k.json` |
 | 105 uji dan cakupan kode | `backend/tests/TEST-LOG.md` bagian 1 |
 | 9.551 aduan publik dan 5.255 sel | Hanya ada di TEST-LOG versi commit `d90348d` |
 | Kueri spasial 0,099 / 0,324 / 16,0 ms | `backend/tests/TEST-LOG.md` bagian 5 |
@@ -16,18 +17,15 @@ Berkas ini untuk penulis, bukan bagian dari paper.
 | Uji keamanan | `docs-keamanan.md` bagian 1 |
 | 33 FR dan 22 NFR | `docs/rtm.csv` |
 
-## 2. Angka yang berbeda dengan TEST-LOG dan RTM
+## 2. Uji beban ulang 29 Desember 2026
 
-| Uji | TEST-LOG / RTM | Berkas JSON (dipakai di paper) |
-|---|---|---|
-| API baca | 17.284 permintaan, p95 65,95 ms | 17.581 permintaan, p95 31,64 ms |
-| Dasbor, data demo | 83.245 permintaan, p95 peta panas 2,89 ms (RTM) | 79.833 permintaan, p95 peta panas 5,87 ms |
-| Dasbor, 10.072 aduan: permintaan | 57.573 | 54.533 |
-| Dasbor, 10.072 aduan: p95 peta panas | 174,31 ms | 738,87 ms |
-| Dasbor, 10.072 aduan: p95 ringkasan | 364,98 ms (lolos) | 1.117,07 ms (melewati ambang 1.000 ms) |
+Paper memakai uji ulang karena dilakukan tiga kali dan semua buktinya tersimpan.
+Hasil lama tetap disebut di paper karena jauh lebih lambat dan penyebabnya belum diketahui.
 
-Angka TEST-LOG kemungkinan berasal dari pengujian lain yang berkas JSON-nya tidak disimpan.
-Sebaiknya ulangi uji 10.000 aduan tiga kali, simpan semua JSON, dan laporkan ketiganya.
+- Kode dasbor dan skenario uji tidak berubah di antara kedua tanggal.
+- Data per permintaan hampir sama (sekitar 64-66 KB), jadi ukuran data tidak menjelaskan perbedaannya.
+- Dugaan: penjadwal SLA mungkin aktif pada uji lama. Ini belum dibuktikan.
+- RTM (NFR-P-01 sampai NFR-P-03) sudah memakai angka uji ulang.
 
 ## 3. Referensi
 
@@ -42,7 +40,7 @@ Baca artikelnya sebelum paper diserahkan, terutama:
 ## 4. Yang harus dilengkapi (disorot kuning di paper)
 
 - [ ] Surel penulis, dan nama dosen bila menjadi penulis kedua
-- [ ] Spesifikasi komputer saat pengujian 16 Desember 2026
+- [x] Spesifikasi komputer uji beban (tercatat di `hasil-ulang/*-lingkungan.txt`)
 - [ ] Tangkapan layar halaman `/transparansi`
 - [ ] Hasil baru `npm run test:coverage`
 - [ ] Pernyataan penggunaan AI sesuai aturan dosen dan jurnal

@@ -21,6 +21,13 @@ Dokumen ini mencatat bukti eksekusi pengujian otomatis (Jest, k6, `npm audit`) d
 |---|---|---|---:|---|---|---|---|---|---|
 | 2026-12-16 | `public-dashboard.js` (10.072 aduan: 72 demo + 10.000 `LOAD-`, sudah dihapus) | 500 VUs | 57.573 | `1,7 s` (maks `4,22 s`, didominasi endpoint daftar aduan publik) | `heatmap`: **`174,31 ms`** (`< 3000 ms`) / `summary`: **`364,98 ms`** (`< 1000 ms`) | `0,00%` | - | **Lolos** | Ubuntu WSL 2 (`localhost`); memenuhi `NFR-P-02` & `NFR-P-03`. Catatan: hasil k6 sebelumnya pada data 72 aduan (`p95 2,89 ms`) digantikan. |
 | 2026-12-16 | `api-read.js` | 100 VUs (1 menit) | 17.284 | `65,95 ms` | `< 300 ms` | `0,00%` (0 gagal) | *(lihat `hasil-api.json`)* | **Lolos** | Ubuntu WSL 2 (`localhost`); memenuhi `NFR-P-01` |
+| 2026-12-29 | `api-read.js` (3 kali) | 100 VUs (1 menit) | 17.128 (17.122-17.335) | **`50,73 ms`** (38,02-52,60) | `< 300 ms` | `0,00%` | 279,39 | **Lolos** | Ubuntu WSL 2 (`localhost`), i7-12650H, RAM WSL 3,7 GiB, Node.js v26.13.0, k6 v2.3.0; memenuhi `NFR-P-01` |
+| 2026-12-29 | `public-dashboard.js`, data demo (3 kali) | 500 VUs | 83.113 (83.093-83.185) | `9,20 ms` (8,53-9,37) | `heatmap`: `4,59 ms` (4,29-4,78) / `summary`: `6,42 ms` (5,80-6,66) | `0,00%` | 775,09 | **Lolos** | Sama seperti di atas |
+| 2026-12-29 | `public-dashboard.js`, 10.072 aduan (3 kali) | 500 VUs | 76.549 (76.049-77.421) | `338,04 ms` (312,20-372,14) | `heatmap`: **`12,98 ms`** (12,59-14,02) / `summary`: **`15,17 ms`** (14,03-16,83) | `0,00%` | 713,62 | **Lolos** | Sama seperti di atas; memenuhi `NFR-P-02` & `NFR-P-03` |
+
+> **Uji ulang 29 Desember 2026** adalah hasil yang dipakai di paper. Nilainya median dari tiga pengujian (terendah-tertinggi). Bukti: `backend/tests/load/hasil-ulang/`. Penjadwal SLA dinonaktifkan selama pengujian.
+>
+> **Hasil 16 Desember 2026** pada tabel ini tidak memiliki berkas JSON yang cocok. Berkas `hasil-public-10k.json` dari hari yang sama mencatat p95 `heatmap` 738,87 ms dan `summary` 1.117,07 ms. Penyebab perbedaannya dengan uji ulang belum diketahui.
 
 ---
 

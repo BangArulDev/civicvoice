@@ -1,0 +1,197 @@
+{
+    "metrics": {
+        "http_reqs": {
+            "count": 76049,
+            "rate": 704.335761611097
+        },
+        "checks": {
+            "passes": 133084,
+            "fails": 0,
+            "value": 1
+        },
+        "iteration_duration": {
+            "avg": 2200.975822316917,
+            "min": 1024.735315,
+            "med": 2197.658387,
+            "max": 4382.80422,
+            "p(90)": 3005.9126119,
+            "p(95)": 3199.04323465
+        },
+        "vus_max": {
+            "min": 500,
+            "max": 500,
+            "value": 500
+        },
+        "http_req_duration{endpoint:heatmap}": {
+            "avg": 5.124826279113225,
+            "min": 0.456886,
+            "med": 2.386336,
+            "max": 499.899652,
+            "p(90)": 9.4961502,
+            "p(95)": 14.020843399999992,
+            "thresholds": {
+                "p(95)<3000": false
+            }
+        },
+        "data_sent": {
+            "count": 7395755,
+            "rate": 68496.55788523293
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 76049,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "iterations": {
+            "rate": 176.08162500164602,
+            "count": 19012
+        },
+        "http_req_blocked": {
+            "p(90)": 0.00899,
+            "p(95)": 0.011592199999999983,
+            "avg": 0.011042450604215801,
+            "min": 0.000799,
+            "med": 0.004837,
+            "max": 16.738124
+        },
+        "http_req_sending": {
+            "p(90)": 0.029037399999999994,
+            "p(95)": 0.04753359999999999,
+            "avg": 0.020598088679666567,
+            "min": 0.002602,
+            "med": 0.013007,
+            "max": 14.734666
+        },
+        "http_req_receiving": {
+            "p(95)": 0.32445899999999955,
+            "avg": 0.16230571097581797,
+            "min": 0.014963,
+            "med": 0.108423,
+            "max": 27.528068,
+            "p(90)": 0.24942919999999996
+        },
+        "data_received": {
+            "count": 4888833316,
+            "rate": 45278440.70289636
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_connecting": {
+            "avg": 0.0039393677891885436,
+            "min": 0,
+            "med": 0,
+            "max": 15.13199,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_waiting": {
+            "p(90)": 76.95242279999994,
+            "p(95)": 371.96358719999984,
+            "avg": 48.08955518878585,
+            "min": 0.148889,
+            "med": 3.389642,
+            "max": 1279.759229
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 500
+        },
+        "http_req_duration": {
+            "p(95)": 372.13985019999944,
+            "avg": 48.27245898844146,
+            "min": 0.195117,
+            "med": 3.628388,
+            "max": 1279.879299,
+            "p(90)": 77.07617379999985
+        },
+        "http_req_duration{expected_response:true}": {
+            "max": 1279.879299,
+            "p(90)": 77.07617379999985,
+            "p(95)": 372.13985019999944,
+            "avg": 48.27245898844146,
+            "min": 0.195117,
+            "med": 3.628388
+        },
+        "http_req_duration{endpoint:summary}": {
+            "avg": 5.149105318640825,
+            "min": 0.195117,
+            "med": 1.62882,
+            "max": 326.861073,
+            "p(90)": 11.074734800000003,
+            "p(95)": 16.828770350000003,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        }
+    },
+    "setup_data": {
+        "categoryId": "9"
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "summary status 200": {
+                    "path": "::summary status 200",
+                    "id": "14a7af35bdfe9048de5bd6f287362e64",
+                    "passes": 19012,
+                    "fails": 0,
+                    "name": "summary status 200"
+                },
+                "summary memuat totalComplaints": {
+                    "name": "summary memuat totalComplaints",
+                    "path": "::summary memuat totalComplaints",
+                    "id": "e81838e68cf85accb7d4fb9a7f868d87",
+                    "passes": 19012,
+                    "fails": 0
+                },
+                "heatmap tanpa filter status 200": {
+                    "fails": 0,
+                    "name": "heatmap tanpa filter status 200",
+                    "path": "::heatmap tanpa filter status 200",
+                    "id": "2da2aec2090a961c3e005e08707afa59",
+                    "passes": 19012
+                },
+                "heatmap memuat cells": {
+                    "path": "::heatmap memuat cells",
+                    "id": "8f477636ceefd4651bce3e7553abb9eb",
+                    "passes": 19012,
+                    "fails": 0,
+                    "name": "heatmap memuat cells"
+                },
+                "heatmap filter kategori status 200": {
+                    "path": "::heatmap filter kategori status 200",
+                    "id": "7918a824818408a4acca49857090226d",
+                    "passes": 19012,
+                    "fails": 0,
+                    "name": "heatmap filter kategori status 200"
+                },
+                "public complaints status 200": {
+                    "path": "::public complaints status 200",
+                    "id": "c0c5e0d6a4e5e7229a183cf928d98d66",
+                    "passes": 19012,
+                    "fails": 0,
+                    "name": "public complaints status 200"
+                },
+                "public complaints memuat array data": {
+                    "name": "public complaints memuat array data",
+                    "path": "::public complaints memuat array data",
+                    "id": "10428e49e3583fe7ea8cfe3d3e959422",
+                    "passes": 19012,
+                    "fails": 0
+                }
+            }
+    }
+}
