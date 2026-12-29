@@ -1,6 +1,6 @@
 # Catatan Draft Paper CivicVoice
 
-Versi terbaru paper ada di Google Docs. Berkas `.docx` di folder ini adalah draft awal dan tidak diperbarui.
+Versi terbaru paper ada di Google Docs. Berkas `.docx` di folder ini adalah salinan v3 (29 Desember 2026) dan tidak ikut berubah.
 
 Berkas ini untuk penulis, bukan bagian dari paper.
 
@@ -39,10 +39,11 @@ Baca artikelnya sebelum paper diserahkan, terutama:
 
 ## 4. Yang harus dilengkapi (disorot kuning di paper)
 
-- [ ] Surel penulis, dan nama dosen bila menjadi penulis kedua
+- [x] Email penulis
+- [ ] Nama dosen bila menjadi penulis kedua
 - [x] Spesifikasi komputer uji beban (tercatat di `hasil-ulang/*-lingkungan.txt`)
-- [ ] Tangkapan layar halaman `/transparansi`
+- [x] Tangkapan layar halaman `/transparansi` (`gambar-3-dasbor-publik.png`)
 - [x] Hasil baru `npm run test:coverage` (29 Desember 2026)
-- [ ] Pernyataan penggunaan AI sesuai aturan dosen dan jurnal
+- [x] Pernyataan AI (tambahkan alat AI lain bila ada)
 - [ ] Pastikan tahapan di Tabel 1 sesuai dengan yang benar-benar dikerjakan
 - [ ] Pindahkan ke template jurnal SINTA yang dipilih
