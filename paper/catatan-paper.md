@@ -10,7 +10,7 @@ Berkas ini untuk penulis, bukan bagian dari paper.
 |---|---|
 | Tabel 3 (median dari tiga uji) | `backend/tests/load/hasil-ulang/*.json` |
 | Pembanding 738,87 ms dan 1.117,07 ms | `backend/tests/load/hasil-public-10k.json` |
-| 105 uji dan cakupan kode | `backend/tests/TEST-LOG.md` bagian 1 |
+| 124 uji dan cakupan kode | `backend/tests/TEST-LOG.md` bagian 1 |
 | 9.551 aduan publik dan 5.255 sel | Hanya ada di TEST-LOG versi commit `d90348d` |
 | Kueri spasial 0,099 / 0,324 / 16,0 ms | `backend/tests/TEST-LOG.md` bagian 5 |
 | Lighthouse | `backend/tests/TEST-LOG.md` bagian 4 |
@@ -42,7 +42,7 @@ Baca artikelnya sebelum paper diserahkan, terutama:
 - [ ] Surel penulis, dan nama dosen bila menjadi penulis kedua
 - [x] Spesifikasi komputer uji beban (tercatat di `hasil-ulang/*-lingkungan.txt`)
 - [ ] Tangkapan layar halaman `/transparansi`
-- [ ] Hasil baru `npm run test:coverage`
+- [x] Hasil baru `npm run test:coverage` (29 Desember 2026)
 - [ ] Pernyataan penggunaan AI sesuai aturan dosen dan jurnal
 - [ ] Pastikan tahapan di Tabel 1 sesuai dengan yang benar-benar dikerjakan
 - [ ] Pindahkan ke template jurnal SINTA yang dipilih

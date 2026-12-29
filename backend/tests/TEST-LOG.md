@@ -10,6 +10,7 @@ Dokumen ini mencatat bukti eksekusi pengujian otomatis (Jest, k6, `npm audit`) d
 |---|---|---:|---:|---:|---:|---|---|
 | 2026-12-16 | `npm test` | 12 | 105 | 105 | 0 | - | Seluruh suite termasuk `security.test.js` lolos (`19,979 s`) |
 | 2026-12-16 | `npm run test:coverage` | 12 | 105 | 105 | 0 | `91,91%` / `68,55%` / `94,21%` / `92,42%` | All files melampaui target SRS `NFR-M-01` (`>= 60%`) |
+| 2026-12-29 | `npm run test:coverage` | 14 | 124 | 124 | 0 | `92,23%` / `69,82%` / `94,73%` / `92,78%` | Termasuk uji kategori kata kunci dan GPS EXIF (`16,977 s`); melampaui target `NFR-M-01` (`>= 60%`) |
 
 ---
 
