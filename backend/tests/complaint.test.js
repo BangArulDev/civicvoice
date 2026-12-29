@@ -131,6 +131,13 @@ describe('M1 Complaint Module Integration Tests', () => {
     }
     await pool.query('DELETE FROM users WHERE id IN ($1, $2);', [warga1Id, warga2Id]);
 
+    // Hapus kategori uji, kecuali masih dipakai aduan lain
+    await pool.query(
+      `DELETE FROM categories
+       WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM complaints WHERE category_id = $1);`,
+      [categoryId]
+    );
+
     // 3. Lepaskan koneksi pool
     await pool.end();
   });

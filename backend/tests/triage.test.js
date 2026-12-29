@@ -12,6 +12,7 @@ describe('M2 Triage Queue Module Integration Tests', () => {
   let validPngBuffer;
 
   let categoryId;
+  let testSkpdId;
   let operatorToken;
   let operatorUserId;
   let wargaToken;
@@ -61,7 +62,7 @@ describe('M2 Triage Queue Module Integration Tests', () => {
       ON CONFLICT (name) DO UPDATE SET is_active = TRUE
       RETURNING id;
     `);
-    const testSkpdId = skpdRes.rows[0].id;
+    testSkpdId = skpdRes.rows[0].id;
 
     const catRes = await pool.query(
       `INSERT INTO categories (name, description, is_active)
@@ -212,6 +213,20 @@ describe('M2 Triage Queue Module Integration Tests', () => {
       complaint4Id,
     ]);
     await pool.query('DELETE FROM users WHERE id IN ($1, $2);', [operatorUserId, wargaUserId]);
+
+    // Hapus kategori dan dinas uji, kecuali masih dipakai aduan lain
+    await pool.query(
+      `DELETE FROM categories
+       WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM complaints WHERE category_id = $1);`,
+      [categoryId]
+    );
+    await pool.query(
+      `DELETE FROM skpd
+       WHERE id = $1
+         AND NOT EXISTS (SELECT 1 FROM complaints WHERE skpd_id = $1)
+         AND NOT EXISTS (SELECT 1 FROM dispositions WHERE skpd_id = $1);`,
+      [testSkpdId]
+    );
 
     await pool.end();
   });
