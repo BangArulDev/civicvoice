@@ -246,9 +246,10 @@ Seluruh akun demo telah di-seed dengan kata sandi yang merujuk pada nilai `SEED_
 | Peran | Email Demo | Deskripsi & Hak Akses |
 |---|---|---|
 | **Warga** | `warga.demo@gmail.com` | Melaporkan aduan geotagging, melihat riwayat di "Aduan Saya", lacak aduan. |
-| **Operator** | `operator.demo@gmail.com` | Mengakses "Antrean Operator" (`/operator/antrean`), verifikasi dan triase aduan. |
-| **Petugas SKPD** | `skpd.demo@gmail.com` | Petugas teknis Dinas Pekerjaan Umum penindaklanjut laporan lapangan. |
-| **Administrator** | `admin.demo@gmail.com` | Pengelolaan sistem dan audit log operasional. |
+| **Operator** | `operator@civicvoice.grobo.go.id` | Mengakses "Antrean Operator" (`/operator/antrean`), verifikasi dan triase aduan. |
+| **Petugas SKPD (DPU)** | `petugas.dpu@civicvoice.grobo.go.id` | Petugas teknis Dinas Pekerjaan Umum penindaklanjut laporan lapangan. |
+| **Petugas SKPD (DLH)** | `petugas.dlh@civicvoice.grobo.go.id` | Petugas teknis Dinas Lingkungan Hidup penindaklanjut laporan lapangan. |
+| **Administrator** | `admin@civicvoice.grobo.go.id` | Pengelolaan sistem dan audit log operasional. |
 
 ---
 

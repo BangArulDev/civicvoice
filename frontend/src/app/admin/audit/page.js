@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api';
 import { formatDateTimeId } from '@/lib/complaintHelpers';
 import { Button, Badge, Table } from '@/components/ui';
 
+// Kunci HARUS sama dengan nilai `action` yang dicatat backend di tabel audit_logs
 const ACTION_LABELS = {
   'auth.register': { label: 'Pendaftaran warga', tone: 'blue' },
   'auth.login.success': { label: 'Login berhasil', tone: 'emerald' },
@@ -13,13 +14,14 @@ const ACTION_LABELS = {
   'auth.refresh': { label: 'Perpanjangan sesi', tone: 'neutral' },
   'user.created': { label: 'Akun dibuat', tone: 'indigo' },
   'user.updated': { label: 'Akun diperbarui', tone: 'amber' },
-  'complaint.created': { label: 'Aduan dibuat', tone: 'blue' },
-  'complaint.verified': { label: 'Aduan diverifikasi', tone: 'emerald' },
-  'complaint.rejected': { label: 'Aduan ditolak', tone: 'red' },
+  'complaint.verify': { label: 'Aduan diverifikasi', tone: 'emerald' },
+  'complaint.reject': { label: 'Aduan ditolak', tone: 'red' },
   'complaint.disposition': { label: 'Aduan didisposisi', tone: 'purple' },
-  'complaint.returned': { label: 'Aduan dikembalikan SKPD', tone: 'amber' },
-  'complaint.status_changed': { label: 'Progres status diperbarui', tone: 'sky' },
-  'complaint.evidence_uploaded': { label: 'Bukti penyelesaian diunggah', tone: 'emerald' },
+  'complaint.return': { label: 'Aduan dikembalikan SKPD', tone: 'amber' },
+  'complaint.status.diterima': { label: 'Tugas diterima SKPD', tone: 'sky' },
+  'complaint.status.diproses': { label: 'Aduan mulai diproses', tone: 'sky' },
+  'complaint.status.selesai': { label: 'Aduan selesai', tone: 'emerald' },
+  'complaint.evidence.upload': { label: 'Bukti penyelesaian diunggah', tone: 'emerald' },
   'sla.breached': { label: 'SLA terlewati', tone: 'red' },
 };
 
