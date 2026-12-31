@@ -57,7 +57,7 @@ Dua referensi v3 dilepas karena sudah lama: Alkaff (2021) dan Gao (2019).
 - [x] Kalimat "Penulis telah memeriksa isi naskah" (dikonfirmasi penulis)
 - [x] Kontribusi penulis (dikonfirmasi penulis)
 - [ ] Nama dosen bila menjadi penulis kedua
-- [ ] Ganti Gambar 4 dengan tangkapan layar setelah warna peta panas diperjelas
+- [x] Gambar 4 diganti setelah warna peta panas diperjelas (`gambar-4-dasbor-publik.png`, 31 Desember 2026)
 - [ ] Pastikan tahapan di Tabel II sesuai dengan yang benar-benar dikerjakan
 - [ ] Tambahkan alat AI lain di deklarasi bila ada
 - [x] Pindahkan ke template jurnal SINTA (JUTEI, SINTA 4)
