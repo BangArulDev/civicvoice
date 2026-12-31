@@ -50,12 +50,14 @@ Baca artikelnya sebelum paper diserahkan, terutama:
 
 Dua referensi v3 dilepas karena sudah lama: Alkaff (2021) dan Gao (2019).
 
-## 4. Yang harus dilengkapi (disorot kuning di paper)
+## 4. Yang harus dilengkapi
 
-- [ ] Alamat kampus
-- [ ] Konflik kepentingan dan pendanaan: pastikan benar
-- [ ] Kalimat "Penulis telah memeriksa isi naskah": benar hanya setelah diperiksa
-- [ ] Kontribusi penulis, dan nama dosen bila menjadi penulis kedua
+- [x] Alamat kampus (dari situs resmi unan.ac.id)
+- [x] Konflik kepentingan dan pendanaan (dikonfirmasi penulis 31 Desember 2026)
+- [x] Kalimat "Penulis telah memeriksa isi naskah" (dikonfirmasi penulis)
+- [x] Kontribusi penulis (dikonfirmasi penulis)
+- [ ] Nama dosen bila menjadi penulis kedua
+- [ ] Ganti Gambar 4 dengan tangkapan layar setelah warna peta panas diperjelas
 - [ ] Pastikan tahapan di Tabel II sesuai dengan yang benar-benar dikerjakan
 - [ ] Tambahkan alat AI lain di deklarasi bila ada
 - [x] Pindahkan ke template jurnal SINTA (JUTEI, SINTA 4)

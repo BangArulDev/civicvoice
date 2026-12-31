@@ -5,6 +5,17 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 const PURWODADI_CENTER = [-7.0881, 110.9167];
+const DEFAULT_ZOOM = 10;
+
+// Batas minimal skala, supaya satu aduan tunggal tidak langsung berwarna "Sangat Padat"
+const MIN_SCALE = 4;
+
+// Mengubah sel grid menjadi titik [lat, lng, jumlah] dan nilai tertinggi untuk skala warna
+function toHeatData(cells) {
+  const points = cells.map((c) => [c.lat, c.lng, Number(c.count) || 1]);
+  const max = Math.max(MIN_SCALE, ...points.map((point) => point[2]));
+  return { points, max };
+}
 
 export default function HeatmapMap({ cells = [] }) {
   const containerRef = useRef(null);
@@ -24,13 +35,14 @@ export default function HeatmapMap({ cells = [] }) {
 
     const map = L.map(containerRef.current, {
       center: PURWODADI_CENTER,
-      zoom: 10,
+      zoom: DEFAULT_ZOOM,
       scrollWheelZoom: true,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      opacity: 0.6, // peta dasar dipudarkan agar warna kepadatan lebih menonjol
     }).addTo(map);
 
     mapRef.current = map;
@@ -42,18 +54,20 @@ export default function HeatmapMap({ cells = [] }) {
         .then(() => {
           if (!isMounted || !mapRef.current || typeof L.heatLayer !== 'function') return;
 
-          const currentCells = cellsRef.current || [];
-          const maxCount = Math.max(1, ...currentCells.map((c) => Number(c.count) || 1));
-          const points = currentCells.map((c) => [c.lat, c.lng, Number(c.count) || 1]);
+          const { points, max } = toHeatData(cellsRef.current || []);
 
           const layer = L.heatLayer(points, {
             radius: 26,
             blur: 18,
-            maxZoom: 15,
-            max: maxCount,
+            // leaflet.heat membagi dua intensitas untuk tiap tingkat zoom di bawah maxZoom.
+            // Cukup satu tingkat di atas zoom awal: warna tetap jelas, tetapi sel yang
+            // berdekatan tidak langsung menumpuk menjadi merah.
+            maxZoom: DEFAULT_ZOOM + 1,
+            minOpacity: 0.4,
+            max,
             gradient: {
-              0.25: '#22c55e',
-              0.55: '#eab308',
+              0.4: '#22c55e',
+              0.6: '#eab308',
               0.8: '#f97316',
               1.0: '#dc2626',
             },
@@ -83,10 +97,9 @@ export default function HeatmapMap({ cells = [] }) {
     const layer = heatLayerRef.current;
     if (!layer) return;
 
-    const maxCount = Math.max(1, ...cells.map((c) => Number(c.count) || 1));
-    const points = cells.map((c) => [c.lat, c.lng, Number(c.count) || 1]);
+    const { points, max } = toHeatData(cells);
 
-    layer.setOptions({ max: maxCount });
+    layer.setOptions({ max });
     layer.setLatLngs(points);
   }, [cells]);
 
